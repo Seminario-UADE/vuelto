@@ -63,3 +63,60 @@ export function clienteCon(
     bancos: vi.fn(async () => catalogoReal()),
   };
 }
+
+/** Las páginas reales guardadas en `test/paginas/` (T001). */
+export const SLUGS_CON_FIXTURE = [
+  "coto-noviembre26",
+  "20-farmaplus-nov26",
+  "20-supermercadospetrelli-icbc-ene26",
+  "combustibles-wico-nov26",
+  "30-corrientes-supermercados-ene26",
+  "2611-comafi-restaurantes-5off",
+] as const;
+
+/** El contenido de un archivo de `test/paginas/` (`coto-noviembre26.html`, `robots.txt`, `sitemap.xml`). */
+export function archivoDePaginas(nombre: string): string {
+  return readFileSync(new URL(`./paginas/${nombre}`, import.meta.url), "utf8");
+}
+
+/** Un pedido que recibió el `fetch` falso, con sus cabeceras en minúsculas. */
+export interface PedidoRegistrado {
+  url: string;
+  cabeceras: Record<string, string>;
+}
+
+/** Una respuesta armada a mano para una URL: pisa la fixture. */
+export type RespuestaFalsa = { estado: number; cuerpo?: string; cabeceras?: Record<string, string> };
+
+/**
+ * Un `fetch` falso del sitio público de MODO: sirve `robots.txt`, `sitemap.xml` y las páginas de
+ * `test/paginas/` por URL, y registra cada pedido con sus cabeceras. Lo que no tiene fixture da 404.
+ * `respuestas` pisa una URL con otra respuesta (o con una lista, una por pedido, para reintentos).
+ */
+export function fetchDePaginas(respuestas: Record<string, RespuestaFalsa | RespuestaFalsa[]> = {}): {
+  fetch: typeof fetch;
+  pedidos: PedidoRegistrado[];
+} {
+  const pedidos: PedidoRegistrado[] = [];
+  const base = "https://www.modo.com.ar";
+  const fixtures: Record<string, string> = {
+    [`${base}/robots.txt`]: "robots.txt",
+    [`${base}/sitemap.xml`]: "sitemap.xml",
+    ...Object.fromEntries(SLUGS_CON_FIXTURE.map((s) => [`${base}/promos/${s}`, `${s}.html`])),
+  };
+  const falso = vi.fn(async (entrada: string | URL | Request, init?: RequestInit) => {
+    const url = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
+    const cabeceras = Object.fromEntries([...new Headers(init?.headers).entries()].map(([k, v]) => [k.toLowerCase(), v]));
+    pedidos.push({ url, cabeceras });
+    const pisada = respuestas[url];
+    const respuesta = Array.isArray(pisada) ? (pisada.length > 1 ? pisada.shift() : pisada[0]) : pisada;
+    if (respuesta !== undefined) {
+      return new Response(respuesta.cuerpo ?? "", { status: respuesta.estado, headers: respuesta.cabeceras });
+    }
+    const archivo = fixtures[url];
+    if (archivo === undefined) return new Response("No encontrada", { status: 404 });
+    const tipo = archivo.endsWith(".html") ? "text/html; charset=utf-8" : archivo.endsWith(".xml") ? "application/xml" : "text/plain";
+    return new Response(archivoDePaginas(archivo), { status: 200, headers: { "Content-Type": tipo } });
+  });
+  return { fetch: falso as unknown as typeof fetch, pedidos };
+}
