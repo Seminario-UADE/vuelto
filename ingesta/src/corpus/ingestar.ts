@@ -41,6 +41,7 @@ const PAUSA_POR_DEFECTO_MS = 1200;
 /** De dónde se leen las promos (spec 017). Nunca se combinan en una corrida. */
 export const FUENTES = ["api", "paginas"] as const;
 export type Fuente = (typeof FUENTES)[number];
+const esFuente = (x: string | null): x is Fuente => (FUENTES as readonly (string | null)[]).includes(x);
 /** Ruta del sitemap que la fuente de páginas necesita poder leer (FR-002, US1 escenario 4). */
 const RUTA_SITEMAP = "/sitemap.xml";
 
@@ -223,15 +224,14 @@ export function opcionesDeArgumentos(argv: readonly string[]): { aplicar: boolea
   if (!Number.isFinite(pausaMs) || pausaMs < 1000) {
     throw new Error("--pausa-ms tiene que ser un número de al menos 1000 (RNF-13: scraping respetuoso)");
   }
-  const fuente = valores.fuente ?? (banderas.includes("fuente") ? "" : "api");
-  if (!(FUENTES as readonly string[]).includes(fuente)) {
-    throw new Error(`--fuente tiene que ser ${FUENTES.join(" o ")}`);
-  }
+  // `--fuente` sin valor llega como bandera: es un error, no la fuente por defecto.
+  const fuente = banderas.includes("fuente") ? null : (valores.fuente ?? "api");
+  if (!esFuente(fuente)) throw new Error(`--fuente tiene que ser ${FUENTES.join(" o ")}`);
   const aplicar = banderas.includes("aplicar");
   if (fuente === "paginas" && aplicar) {
     throw new Error("--fuente paginas todavía no publica (el mapeo de las páginas llega con US2): corré sin --aplicar");
   }
-  return { aplicar, pausaMs, fuente: fuente as Fuente };
+  return { aplicar, pausaMs, fuente };
 }
 
 /** Los slugs de MODO de las filas activas de la base, sin repetir, en orden: los que la fuente de páginas revisa. */

@@ -29,6 +29,8 @@ const ORIGEN = "https://www.modo.com.ar";
 const TIMEOUT_SITEMAP_MS = 120_000;
 /** Redirecciones a la misma página (barra final, query) que se siguen como mucho. */
 const MAX_REDIRECCIONES = 3;
+/** Redirecciones de robots.txt que se siguen (RFC 9309 §2.3.1.2). */
+const MAX_REDIRECCIONES_ROBOTS = 5;
 
 export const urlDePagina = (slug: string): string => `${ORIGEN}/promos/${slug}`;
 
@@ -39,11 +41,11 @@ export interface OpcionesPaginas {
   esperar: (ms: number) => Promise<void>;
   /** `YYYY-MM-DD` de la corrida: una promo con `stop_date` anterior está terminada. */
   hoy: string;
-  /** Reintentos ante un 5xx, un corte de red o un timeout. Por defecto 2. */
+  /** Reintentos ante un 5xx, un corte de red o un timeout. Por defecto `REINTENTOS_POR_DEFECTO`. */
   reintentos?: number;
-  /** Reintentos ante un 429. Por defecto 4. */
+  /** Reintentos ante un 429. Por defecto `REINTENTOS_429_POR_DEFECTO`. */
   reintentos429?: number;
-  /** Tiempo máximo de cada pedido (salvo el sitemap), en ms. Por defecto 30 s. */
+  /** Tiempo máximo de cada pedido (salvo el sitemap), en ms. Por defecto `TIMEOUT_POR_DEFECTO_MS`. */
   timeoutMs?: number;
 }
 
@@ -104,7 +106,7 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
   }
 
   /** Un pedido con la pausa y los reintentos de siempre. No sigue redirecciones. */
-  async function pedir(url: string, tiempoMaximo: number): Promise<Respuesta> {
+  async function pedir(url: string, tiempoMaximo: number, frenarCon403 = true): Promise<Respuesta> {
     let fallas = 0;
     let fallas429 = 0;
     let espera = opciones.pausaMs;
@@ -136,7 +138,7 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
         if (++fallas > reintentos) return { estado: null, error: `MODO respondió ${respuesta.status} en ${url} (después de ${reintentos + 1} intentos)` };
         continue;
       }
-      if (respuesta.status === 403) {
+      if (respuesta.status === 403 && frenarCon403) {
         throw new Error(`MODO respondió 403 en ${url}: nos está bloqueando, la corrida se frena sin escribir`);
       }
       return { estado: respuesta.status, texto, ubicacion: respuesta.headers.get("Location") };
@@ -147,9 +149,28 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
 
   return {
     async robots() {
-      const r = await pedir(`${ORIGEN}/robots.txt`, timeoutMs);
-      reglas = r.estado === null ? robotsDeRespuesta(0, "", AGENTE) : robotsDeRespuesta(r.estado, r.texto, AGENTE);
-      return reglas;
+      // RFC 9309 §2.3.1: un 4xx (también un 403) es «no hay robots.txt» y permite todo (FR-002); las
+      // redirecciones se siguen hasta 5 veces, solo dentro de www.modo.com.ar. Más que eso, o fuera
+      // del sitio, cuenta como no disponible (como un 4xx).
+      let url = `${ORIGEN}/robots.txt`;
+      for (let redirecciones = 0; ; redirecciones++) {
+        const r = await pedir(url, timeoutMs, false);
+        if (r.estado === null) {
+          reglas = robotsDeRespuesta(0, "", AGENTE);
+          return reglas;
+        }
+        if (r.estado >= 300 && r.estado < 400) {
+          const destino = r.ubicacion === null ? null : new URL(r.ubicacion, url);
+          if (destino === null || destino.origin !== ORIGEN || destino.pathname.includes("/api/") || redirecciones >= MAX_REDIRECCIONES_ROBOTS) {
+            reglas = robotsDeRespuesta(404, "", AGENTE);
+            return reglas;
+          }
+          url = destino.href;
+          continue;
+        }
+        reglas = robotsDeRespuesta(r.estado, r.texto, AGENTE);
+        return reglas;
+      }
     },
 
     async sitemap(url) {

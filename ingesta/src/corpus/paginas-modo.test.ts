@@ -115,6 +115,29 @@ describe("crearClientePaginas: robots.txt (RFC 9309)", () => {
     expect(pedidos).toHaveLength(3);
   });
 
+  it("un 403 de robots.txt es un 4xx: permite todo y no frena la corrida (FR-002)", async () => {
+    const { c } = cliente({ [ROBOTS]: { estado: 403 } });
+    expect((await c.robots()).permitido("/promos/x")).toBe(true);
+  });
+
+  it("una redirección de robots.txt dentro de MODO se sigue", async () => {
+    const { c, pedidos } = cliente({
+      [ROBOTS]: { estado: 301, cabeceras: { Location: "/robots-nuevo.txt" } },
+      [`${BASE}/robots-nuevo.txt`]: { estado: 200, cuerpo: "User-agent: *\nDisallow: /promos/\n" },
+    });
+    expect((await c.robots()).permitido("/promos/x")).toBe(false);
+    expect(pedidos.map((p) => p.url)).toEqual([ROBOTS, `${BASE}/robots-nuevo.txt`]);
+  });
+
+  it("una redirección de robots.txt fuera de MODO o más de 5 seguidas cuentan como no disponible (todo permitido)", async () => {
+    const afuera = cliente({ [ROBOTS]: { estado: 302, cabeceras: { Location: "https://otro.com/robots.txt" } } });
+    expect((await afuera.c.robots()).permitido("/promos/x")).toBe(true);
+    expect(afuera.pedidos).toHaveLength(1);
+    const enCirculo = cliente({ [ROBOTS]: { estado: 302, cabeceras: { Location: "/robots.txt" } } });
+    expect((await enCirculo.c.robots()).permitido("/promos/x")).toBe(true);
+    expect(enCirculo.pedidos).toHaveLength(6);
+  });
+
   it("un corte de red al pedir robots.txt prohíbe todo", async () => {
     const esperar = vi.fn(async () => {});
     const fetch = vi.fn(async () => {
