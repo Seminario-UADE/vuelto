@@ -10,6 +10,10 @@
  * 3. Mapea por código, sin modelo de lenguaje (constitución §III), y valida cada promo.
  * 4. Publica en Supabase: capturas crudas, promos nuevas o cambiadas, y bajas.
  *
+ * Con `--fuente paginas` (spec 017, etapa A) lee las páginas públicas en vez de la API, respetando
+ * `robots.txt`. Por ahora solo las pide y las clasifica: el mapeo y la publicación llegan con US2,
+ * así que esa fuente todavía no escribe. Las dos fuentes nunca se combinan en una corrida.
+ *
  * Lo que no se puede representar se descarta solo, con su motivo en el resumen. Sale con
  * código 1 si algo quedó sin leer (un detalle que falló, un formato que el mapeo no
  * reconoce) o si el resguardo frenó la escritura: GitHub avisa por mail al que mantiene
@@ -25,12 +29,21 @@ import type { ResumenListado } from "./listado.ts";
 import { intentarMapear } from "./mapear.ts";
 import { crearClienteMODO, urlDetalle } from "./modo.ts";
 import type { ClienteMODO } from "./modo.ts";
+import { crearClientePaginas } from "./paginas-modo.ts";
+import type { ClientePaginas } from "./paginas-modo.ts";
 import { comprobarAcceso, crearClienteSupabase, leerEntorno, publicar } from "./publicar.ts";
 import type { Cosecha, ResumenPublicacion } from "./publicar.ts";
-import type { BancoCatalogo, Descarte, MotivoDescarte } from "./tipos.ts";
+import type { FilaPromocion } from "./filas.ts";
+import type { BancoCatalogo, Descarte, Estado, LecturaDePagina, MotivoDescarte } from "./tipos.ts";
 import { validarPromocion } from "./validar.ts";
 
 const PAUSA_POR_DEFECTO_MS = 1200;
+/** De dónde se leen las promos (spec 017). Nunca se combinan en una corrida. */
+export const FUENTES = ["api", "paginas"] as const;
+export type Fuente = (typeof FUENTES)[number];
+const esFuente = (x: string | null): x is Fuente => (FUENTES as readonly (string | null)[]).includes(x);
+/** Ruta del sitemap que la fuente de páginas necesita poder leer (FR-002, US1 escenario 4). */
+const RUTA_SITEMAP = "/sitemap.xml";
 
 export interface ResumenCosecha {
   listado: ResumenListado;
@@ -205,18 +218,91 @@ export function informe(resumen: ResumenCosecha, publicacion: ResumenPublicacion
   return { cosecha, publicacion };
 }
 
-export function opcionesDeArgumentos(argv: readonly string[]): { aplicar: boolean; pausaMs: number } {
+export function opcionesDeArgumentos(argv: readonly string[]): { aplicar: boolean; pausaMs: number; fuente: Fuente } {
   const { valores, banderas } = parsearArgumentos(argv, ["aplicar"]);
   const pausaMs = valores["pausa-ms"] === undefined ? PAUSA_POR_DEFECTO_MS : Number(valores["pausa-ms"]);
   if (!Number.isFinite(pausaMs) || pausaMs < 1000) {
     throw new Error("--pausa-ms tiene que ser un número de al menos 1000 (RNF-13: scraping respetuoso)");
   }
-  return { aplicar: banderas.includes("aplicar"), pausaMs };
+  // `--fuente` sin valor llega como bandera: es un error, no la fuente por defecto.
+  const fuente = banderas.includes("fuente") ? null : (valores.fuente ?? "api");
+  if (!esFuente(fuente)) throw new Error(`--fuente tiene que ser ${FUENTES.join(" o ")}`);
+  const aplicar = banderas.includes("aplicar");
+  if (fuente === "paginas" && aplicar) {
+    throw new Error("--fuente paginas todavía no publica (el mapeo de las páginas llega con US2): corré sin --aplicar");
+  }
+  return { aplicar, pausaMs, fuente };
+}
+
+/** Los slugs de MODO de las filas activas de la base, sin repetir, en orden: los que la fuente de páginas revisa. */
+export function slugsActivos(filas: readonly FilaPromocion[]): string[] {
+  const slugs = new Set<string>();
+  for (const f of filas) if (f.dada_de_baja_en === null && f.fuente_id !== null) slugs.add(slugBase(f.fuente_id));
+  return [...slugs];
+}
+
+/**
+ * Pide, con la fuente de páginas, la página de cada slug (spec 017, US1). Lee `robots.txt` primero:
+ * si prohíbe `/promos/` o el sitemap, lanza sin pedir nada más (escenario 4). Una página prohibida
+ * queda `no_se_pudo_leer` sin pedirla y va a `prohibidasPorRobots` (escenario 5). No escribe nada.
+ */
+export async function cosecharPaginas(
+  cliente: ClientePaginas,
+  slugs: readonly string[],
+): Promise<{ lecturas: LecturaDePagina[]; prohibidasPorRobots: string[] }> {
+  const reglas = await cliente.robots();
+  if (!reglas.permitido("/promos/")) throw new Error("robots.txt prohíbe /promos/ para VueltoBot (o no se pudo leer): la corrida se frena sin escribir");
+  if (!reglas.permitido(RUTA_SITEMAP)) throw new Error(`robots.txt prohíbe ${RUTA_SITEMAP} para VueltoBot: la corrida se frena sin escribir`);
+  const lecturas: LecturaDePagina[] = [];
+  const prohibidasPorRobots: string[] = [];
+  for (const slug of slugs) {
+    if (!reglas.permitido(`/promos/${slug}`)) prohibidasPorRobots.push(slug);
+    lecturas.push(await cliente.pagina(slug));
+  }
+  return { lecturas, prohibidasPorRobots };
+}
+
+/**
+ * 1 si alguna página no se pudo leer por un error (5xx, red, 429, formato), como hoy un detalle
+ * caído; 0 si no. Una página prohibida por `robots.txt` no hace fallar la corrida (va al resumen).
+ */
+export function codigoDeSalidaPaginas(cosecha: { lecturas: readonly LecturaDePagina[]; prohibidasPorRobots: readonly string[] }): number {
+  const prohibidas = new Set(cosecha.prohibidasPorRobots);
+  return cosecha.lecturas.some((l) => l.resultado === "no_se_pudo_leer" && !prohibidas.has(l.slug)) ? 1 : 0;
+}
+
+/** Cuántas páginas dieron cada resultado. */
+function contarResultados(lecturas: readonly LecturaDePagina[]): Partial<Record<Estado, number>> {
+  const cuenta: Partial<Record<Estado, number>> = {};
+  for (const l of lecturas) cuenta[l.resultado] = (cuenta[l.resultado] ?? 0) + 1;
+  return cuenta;
 }
 
 /* v8 ignore start */
+async function mainPaginas(pausaMs: number): Promise<void> {
+  const { url, clave } = leerEntorno(process.env);
+  console.log(`Base: ${new URL(url).host} — fuente páginas públicas, modo de prueba (no escribe)`);
+  const clienteBase = crearClienteSupabase(url, clave);
+  await comprobarAcceso(clienteBase);
+  const slugs = slugsActivos(await clienteBase.leerPromociones());
+  const cliente = crearClientePaginas({
+    fetch,
+    pausaMs,
+    esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
+    hoy: hoyEnArgentina(),
+  });
+  const cosecha = await cosecharPaginas(cliente, slugs);
+  const { lecturas, prohibidasPorRobots } = cosecha;
+  console.log(JSON.stringify({ paginas: lecturas.length, resultados: contarResultados(lecturas), prohibidasPorRobots }, null, 2));
+  for (const l of lecturas) if (l.error !== null) console.log(`  ${l.resultado}\t${l.slug}\t${l.error}`);
+  console.log("No se escribió nada.");
+  process.exitCode = codigoDeSalidaPaginas(cosecha);
+}
+
 async function main(argv: readonly string[]): Promise<void> {
-  const { aplicar, pausaMs } = opcionesDeArgumentos(argv);
+  const { aplicar, pausaMs, fuente } = opcionesDeArgumentos(argv);
+  // Con la fuente de páginas nunca se crea el cliente de la API (FR-001: no es respaldo).
+  if (fuente === "paginas") return mainPaginas(pausaMs);
   // El entorno y el acceso a la base se prueban antes de pedir nada a MODO: sin credenciales que
   // sirvan no tiene sentido bajar cientos de detalles.
   const { url, clave } = leerEntorno(process.env);

@@ -52,10 +52,10 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 **Independent Test**: cosecha completa con el `fetch` falso de T002: ninguna URL con `/api/`, todas permitidas por el `robots.txt` de la fixture, el agente correcto y ≥ 1 s entre pedidos (US1, escenarios 1 a 5).
 
-- [ ] T010 [P] [US1] Pruebas de `C/paginas-modo.test.ts`: agente `VueltoBot/1.0 (+https://github.com/Seminario-UADE/vuelto)`; pausa ≥ 1000 ms entre pedidos; rechazo de cualquier URL con `/api/` antes de pedirla; rechazo de URLs prohibidas por `robots.txt`; reintentos de 5xx y de red; `Retry-After` en los 429 con el tope actual; un 403 lanza un error que frena la corrida; una redirección fuera de `www.modo.com.ar/promos/` da `inexistente`; 404 y 410 dan `inexistente`
-- [ ] T011 [US1] Implementar `crearClientePaginas` en `C/paginas-modo.ts`: `robots()`, `sitemap(url)` (tiempo máximo de 120 s) y `pagina(slug): LecturaDePagina`, reusando la política de reintentos de `C/modo.ts` (extraerla a una función compartida si hace falta, sin cambiar su comportamiento)
-- [ ] T012 [US1] Agregar `--fuente api|paginas` (por defecto `api`) a `opcionesDeArgumentos` en `C/ingestar.ts`, con su prueba en `C/ingestar.test.ts`. Con `paginas` nunca se crea el cliente de la API
-- [ ] T013 [US1] Prueba de integración `C/ingestar.paginas.test.ts`: `cosecharPaginas` con el `fetch` falso registra los pedidos y cumple SC-001 (0 % `/api/`, 100 % permitidos). Un `robots.txt` que prohíbe `/promos/` frena la corrida sin escribir. Un `robots.txt` que prohíbe un slug deja esa promo como `no_se_pudo_leer`, sin baja
+- [X] T010 [P] [US1] Pruebas de `C/paginas-modo.test.ts`: agente `VueltoBot/1.0 (+https://github.com/Seminario-UADE/vuelto)`; pausa ≥ 1000 ms entre pedidos; rechazo de cualquier URL con `/api/` antes de pedirla; rechazo de URLs prohibidas por `robots.txt`; reintentos de 5xx y de red; `Retry-After` en los 429 con el tope actual; un 403 lanza un error que frena la corrida; una redirección fuera de `www.modo.com.ar/promos/` da `inexistente`; 404 y 410 dan `inexistente`
+- [X] T011 [US1] Implementar `crearClientePaginas` en `C/paginas-modo.ts`: `robots()`, `sitemap(url)` (tiempo máximo de 120 s) y `pagina(slug): LecturaDePagina`, reusando la política de reintentos de `C/modo.ts` (extraerla a una función compartida si hace falta, sin cambiar su comportamiento)
+- [X] T012 [US1] Agregar `--fuente api|paginas` (por defecto `api`) a `opcionesDeArgumentos` en `C/ingestar.ts`, con su prueba en `C/ingestar.test.ts`. Con `paginas` nunca se crea el cliente de la API
+- [X] T013 [US1] Prueba de integración `C/ingestar.paginas.test.ts`: `cosecharPaginas` con el `fetch` falso registra los pedidos y cumple SC-001 (0 % `/api/`, 100 % permitidos). Un `robots.txt` que prohíbe `/promos/` frena la corrida sin escribir. Un `robots.txt` que prohíbe un slug deja esa promo como `no_se_pudo_leer`, sin baja
 
 **Checkpoint**: US1 se puede demostrar sola con las pruebas.
 
