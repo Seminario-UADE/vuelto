@@ -14,6 +14,8 @@ quickstart pasos 1 a 3), y todas corren sin red con fixtures.
 **Alcance**: etapa A de R10. La etapa B (pasar a la fuente nueva y borrar la API) está al final, como
 fase aparte, y va en otro PR **solo si** el reporte de comparación pasa FR-025.
 
+**Issues**: #176 (padre) con sub-issues #177 a #182, asignados a Joaconz y agherrero96.
+
 Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -23,14 +25,14 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 1: Setup
+## Phase 1: Setup · issue #177
 
 - [ ] T001 Guardar fixtures reales, recortadas al payload que se usa, en `C/test/paginas/`: las páginas de `coto-noviembre26`, `20-farmaplus-nov26`, `20-supermercadospetrelli-icbc-ene26`, `combustibles-wico-nov26`, `30-corrientes-supermercados-ene26` y `2611-comafi-restaurantes-5off` (bajadas con 1,2 s de pausa y el agente de R12), el `robots.txt` de MODO del 2026-11-27, y un `sitemap.xml` chico de 20 URLs (incluidas 2 que no son promos). Anotar la fecha de captura en `C/test/paginas/LEEME.md`
 - [ ] T002 [P] Agregar a `C/test/fabricas.ts` fábricas de `PaginaPromo` y de filas de `paginas_modo`, y a `C/test/modo-falso.ts` un `fetch` falso que sirve las fixtures de T001 por URL y registra cada pedido con sus cabeceras
 
 ---
 
-## Phase 2: Foundational (bloquea todas las historias)
+## Phase 2: Foundational (bloquea todas las historias) · issue #177
 
 - [ ] T003 Sumar `categoria_no_determinada` y `no_es_promo` a `MOTIVOS_DESCARTE` en `C/tipos.ts`, y los tipos `PaginaPromo`, `LecturaDePagina` y `Estado` (`vigente | por_empezar | terminada | inexistente | no_es_promo | no_se_pudo_leer | vista_sin_leer`) de [data-model.md](data-model.md)
 - [ ] T004 [P] Pruebas de `extraerPagina` en `C/pagina.test.ts`: cada fixture de T001 da su `PaginaPromo`; un HTML sin payload, con dos objetos de promo o con una fila `T` truncada da error de formato; la letra chica conserva los cortes de `<li>` y `<p>` como saltos de línea; el largo de las filas `T` se cuenta en bytes UTF-8 (una fixture con acentos)
@@ -44,7 +46,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 3: User Story 1, sin rutas de API (P1) 🎯 MVP
+## Phase 3: User Story 1, sin rutas de API (P1) 🎯 MVP · issue #178
 
 **Goal**: la ingesta pide páginas públicas con un agente identificado, respetando `robots.txt` y la pausa.
 
@@ -59,7 +61,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 4: User Story 2, corpus completo y fiel (P1)
+## Phase 4: User Story 2, corpus completo y fiel (P1) · issue #179
 
 **Goal**: mapear cada página a las mismas filas que hoy da la API, con los mismos `fuente_id`, y medirlo contra la base.
 
@@ -85,7 +87,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 5: User Story 3, descubrimiento sin recorrer todo el sitio (P2)
+## Phase 5: User Story 3, descubrimiento sin recorrer todo el sitio (P2) · issue #180
 
 **Goal**: registro de páginas, revisión diaria y barrido lento.
 
@@ -102,7 +104,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 6: User Story 4, cambios de formato de MODO (P2)
+## Phase 6: User Story 4, cambios de formato de MODO (P2) · issue #181
 
 **Goal**: los resguardos de ADR-011 valen para la fuente nueva.
 
@@ -114,7 +116,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 7: Polish (etapa A)
+## Phase 7: Polish (etapa A) · issue #181
 
 - [ ] T038 [P] Actualizar `docs/product/fuentes-promos.md` y `docs/product/auditoria-legal-ingesta.md` (recomendación 5: en curso, spec 017) con lo que relevó esta spec
 - [ ] T039 [P] Registrar la sesión en `docs/bitacora-prompts.md`
@@ -123,7 +125,7 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ---
 
-## Phase 8: Etapa B (PR aparte, solo si el reporte de T041 pasa FR-025)
+## Phase 8: Etapa B (PR aparte, solo si el reporte de T041 pasa FR-025) · issue #182
 
 - [ ] T042 Pasar `--fuente paginas` a ser el comportamiento por defecto y borrar la opción `--fuente` en `C/ingestar.ts` y `.github/workflows/ingesta.yml`
 - [ ] T043 Borrar `C/modo.ts`, `C/listado.ts`, `C/mapear.ts`, sus pruebas, `C/test/detalles/` y `guardarBancos` de `C/publicar.ts` (FR-026)
