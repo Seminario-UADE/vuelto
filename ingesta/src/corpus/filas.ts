@@ -3,7 +3,7 @@
  * El test de columnas avisa si `COLUMNAS_PROMOCION` no cuadra con `FilaPromocion`.
  */
 import { idDePromocion } from "./ids.ts";
-import type { PromocionIngestada } from "./tipos.ts";
+import type { Estado, PromocionIngestada } from "./tipos.ts";
 
 /** Una fila de `promociones`, como se escribe y como se lee. */
 export interface FilaPromocion {
@@ -105,4 +105,20 @@ export function comparable(f: FilaPromocion): string {
       return valor;
     }),
   );
+}
+
+/** Una fila del registro `paginas_modo` (spec 017, data-model.md), como se escribe y como se lee. */
+export interface FilaPaginaModo {
+  slug: string;
+  /** `YYYY-MM-DD`; null si entró por la base y nunca se vio en el sitemap. */
+  primera_vez_en_sitemap: string | null;
+  ultima_vez_en_sitemap: string | null;
+  /** Posición en el último sitemap leído (0 = primera). */
+  orden_en_sitemap: number | null;
+  /** ISO 8601; null = nunca se pidió. */
+  ultima_lectura_en: string | null;
+  resultado: Estado;
+  inexistente_seguidas: number;
+  /** `stop_date` de la última lectura buena. */
+  fin_de_vigencia: string | null;
 }

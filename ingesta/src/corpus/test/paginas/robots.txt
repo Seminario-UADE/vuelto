@@ -1,0 +1,39 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+# AI crawlers — permitidos explícitamente
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Gemini-User
+Allow: /
+
+# Disallow API routes
+Disallow: /api/
+
+# Disallow error pages
+Disallow: /*_error
+Disallow: /coupon_error
+Disallow: /ecommerce_error
+Disallow: /personal_qr_error
+Disallow: /invitation_error
+Disallow: /account_linking_error
+Disallow: /account_link_fail
+
+# Disallow internal tools and flows
+Disallow: /account_linking
+Disallow: /account_link_success
+Disallow: /invitation
+Disallow: /validar-identidad/
+Disallow: /pagar/
+Disallow: /scan-qr/
+
+# Disallow data files
+Disallow: /data/
+
+# Sitemap location
+Sitemap: https://www.modo.com.ar/sitemap.xml
+Sitemap: https://www.modo.com.ar/sitemap-ai.xml
+Sitemap: https://www.modo.com.ar/promos/sitemap-ai.xml
