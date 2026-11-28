@@ -3653,6 +3653,10 @@ lectura del payload de la página de una promo, `robots.txt` según RFC 9309 y l
 - Desvío de la spec, documentado: T006 pedía que `/promos/api/rewards/x` diera prohibido, pero
   con RFC 9309 `Disallow: /api/` solo alcanza rutas que empiezan con `/api/`. La prueba deja
   constancia de que esa ruta la frena el cliente (FR-001, T010), no `robots.txt`.
+- "Corregila acá": la misma premisa estaba en `spec.md` (motivo de la spec, US1, contexto relevado)
+  y en `fuentes-promos.md`. Se corrigió: FR-001 queda como decisión prudente propia (la API es
+  interna de la web de MODO y las páginas son las que MODO publica para bots), no como algo que
+  exija `robots.txt`. El documento de la auditoría legal no está en el repo y no se tocó.
 
 ---
 

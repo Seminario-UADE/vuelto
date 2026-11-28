@@ -8,6 +8,16 @@
 
 **Input**: User description: "Cambiar la fuente de la ingesta automática de promociones de MODO: dejar de consumir la API JSON interna (`www.modo.com.ar/promos/api/rewards/*`, que `robots.txt` marca como no deseada con `Disallow: /api/`) y pasar a leer las páginas públicas de cada promo que MODO publica para bots. Motivo: auditoría legal (`docs/product/auditoria-legal-ingesta.md`, hallazgo 2, recomendación 5). Mantener todo lo de ADR-011. Si las páginas no traen algún dato, la promo se descarta o el campo queda `null` según las reglas actuales; no se vuelve a la API como respaldo."
 
+> **Corrección (2026-11-28, implementación de #177)**: la premisa entre paréntesis del pedido no se
+> sostiene. Según RFC 9309, la regla `Disallow: /api/` del `robots.txt` de MODO solo alcanza las rutas
+> que **empiezan** con `/api/`, así que `/promos/api/rewards/*` queda permitida por ese archivo. El
+> cambio de fuente sigue teniendo sentido por otras razones: esa ruta es la API interna que la web de
+> MODO usa para sí misma, no una superficie publicada para terceros. Las páginas de cada promo, en
+> cambio, MODO las declara en sus sitemaps y en su `robots.txt` para que las lean los bots. Además,
+> las rutas de API son las que MODO excluye de los bots en la raíz del sitio. FR-001 queda como una
+> decisión prudente propia, no como algo que exija `robots.txt`. El texto del pedido se deja tal cual
+> como registro; donde la spec repetía la premisa, se corrigió.
+
 **Clarificaciones del usuario (2026-11-27)**:
 
 1. **Tope distinto por banco**: se lee de la letra chica con reglas fijas. La parte de un banco cuyo
@@ -18,7 +28,9 @@
 **Decisión que resuelve (constitución §I)**: es un habilitador, igual que la spec 011. No cambia
 ninguna pantalla ni ninguna recomendación. Sostiene el corpus que el motor evalúa cuando una persona
 pregunta «¿con qué pago en Coto hoy?», pero obteniéndolo por un camino que MODO publica para que lo
-lean bots, en lugar de una ruta que su `robots.txt` pide no recorrer.
+lean bots (páginas declaradas en sus sitemaps), en lugar de la API interna de su web. Esa API no
+está prohibida por `robots.txt` según RFC 9309 (ver la corrección del pedido), pero tampoco está
+publicada para terceros.
 
 **Qué no resuelve**: la cláusula 1.5.1 de los términos de MODO prohíbe navegar el sitio con
 cualquier herramienta automática, y eso alcanza también a las páginas públicas. Esta spec **reduce**
@@ -31,7 +43,7 @@ Relevamiento hecho a mano, con pocos pedidos (unas 15 páginas), antes de escrib
 
 | Superficie | Qué trae | Alcance |
 |---|---|---|
-| `robots.txt` | Permite todo menos `/api/`, `/data/` y flujos internos. Declara `sitemap.xml`, `sitemap-ai.xml` y `promos/sitemap-ai.xml` | — |
+| `robots.txt` | Permite todo menos `/api/`, `/data/` y flujos internos (rutas que **empiezan** así: `/promos/api/…` no queda alcanzada, RFC 9309). Declara `sitemap.xml`, `sitemap-ai.xml` y `promos/sitemap-ai.xml` | — |
 | `promos/sitemap-ai.xml`, `promos/ai-feed.jsonld`, `promos/llms.txt` | Las promos **destacadas** del hub: nombre, comercio, porcentaje en texto, vigencia | ~46 promos, no el catálogo |
 | `sitemap.xml` (raíz, ~8 MB) | Una URL `/promos/<slug>` por cada promo que MODO publicó alguna vez, más páginas que no son promos | ~32.000 URLs de promos, en su mayoría vencidas. `lastmod` es la fecha de generación: no sirve para saber cuáles son nuevas |
 | Página de una promo, `/promos/<slug>` | Renderizada en el servidor, con datos estructurados embebidos: estado (`status`, `calculated_status`), fechas, días, horario, canal (`payment_flow`), redes de débito y crédito, monto mínimo, tope (`cap_amount_period`, `cap_period`, `cap_transaction`, `cap_type` = `user` o `bank`), topes por oferta (`refund_caps.offer_caps`), tipo de beneficio (`card.type`), el texto de la tarjeta (comercio y "25% de reintegro"), el título, etiquetas de búsqueda y la letra chica en HTML | Una promo |
@@ -58,7 +70,7 @@ Observaciones de la muestra:
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - La ingesta diaria deja de usar rutas que `robots.txt` pide no recorrer (Priority: P1)
+### User Story 1 - La ingesta diaria deja de usar la API interna de MODO y respeta `robots.txt` (Priority: P1)
 
 Quien mantiene Vuelto revisa una corrida y comprueba que ningún pedido fue a una ruta de API de MODO.
 Todos fueron a superficies que el `robots.txt` de MODO permite, con un agente que se identifica y deja
@@ -215,7 +227,8 @@ no escribe nada y sale con error.
 **Fuente y forma de acceso**
 
 - **FR-001**: La ingesta NO DEBE pedir ninguna URL cuya ruta contenga `/api/` en `modo.com.ar`, ni
-  siquiera como respaldo cuando una página falla.
+  siquiera como respaldo cuando una página falla. Es una regla propia, más estricta que `robots.txt`
+  (que solo prohíbe las rutas que empiezan con `/api/`), y la controla el cliente antes de cada pedido.
 - **FR-002**: Al empezar cada corrida, la ingesta DEBE leer `https://www.modo.com.ar/robots.txt` y
   evaluarlo según RFC 9309: grupo del agente `VueltoBot` si existe, si no el de `*`; gana la regla
   más específica; `Allow` gana en caso de empate. Un 4xx al leerlo cuenta como "todo permitido"
