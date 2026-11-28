@@ -10,8 +10,8 @@
   versión anterior). Abrirlo en el navegador y
   apretar `F` para pantalla completa. `D` cambia entre claro y oscuro, `T` prende un
   cronómetro, `←` `→` pasan de slide.
-- **La slide 1 es el video de presentación** (`videos/Vuelto_profesional_final_v2.mp4`,
-  1:26, con audio). En esa slide **`Espacio` o `K` reproducen y pausan**; al pasar de slide
+- **La slide 1 es el video de presentación** (`videos/Vuelto_profesional_voz_hombre.mp4`,
+  1:23, con audio). En esa slide **`Espacio` o `K` reproducen y pausan**; al pasar de slide
   se pausa solo. Probar el audio del proyector antes de entrar.
 - En `videos/` quedan además los videos de redes y las dos versiones de voz del profesional.
 - `vuelto-avance.html` y `vuelto-avance-completa.html` son de las entregas parciales. El
