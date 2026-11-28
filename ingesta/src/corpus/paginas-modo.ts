@@ -61,14 +61,23 @@ export interface ClientePaginas {
 /** Un pedido terminado: la respuesta de MODO, o por qué no la hubo tras los reintentos. */
 type Respuesta = { estado: number; texto: string; ubicacion: string | null } | { estado: null; error: string };
 
+/**
+ * `calculated_status` conocidos, fijados con el relevamiento de 1.115 páginas (T014,
+ * `specs/017-ingesta-paginas-publicas/relevamiento.md`). Cualquier otro da `null`.
+ */
+const ESTADO_CALCULADO: Readonly<Record<string, Estado>> = {
+  running: "vigente",
+  next_for_product: "por_empezar",
+  finished: "terminada",
+  finished_for_product: "terminada",
+};
+
 /** El estado de una promo según su página, o `null` si trae un `calculated_status` que no conocemos. */
 export function estadoDeLaPagina(pagina: PaginaPromo, hoy: string): Estado | null {
   const { status, calculated_status: calculado, stop_date: fin } = pagina.promocion;
   if (status !== "active") return "terminada";
   if (typeof fin === "string" && fin < hoy) return "terminada";
-  if (calculado === "running") return "vigente";
-  if (calculado === "scheduled") return "por_empezar";
-  return null;
+  return typeof calculado === "string" && Object.hasOwn(ESTADO_CALCULADO, calculado) ? ESTADO_CALCULADO[calculado]! : null;
 }
 
 /** ¿`ubicacion` (un `Location`, relativo o absoluto) es la misma página `/promos/<slug>`, con o sin barra o query? */

@@ -105,6 +105,12 @@ acceso para `anon` ni `authenticated` y con `grant all` a `service_role` (igual 
 que la comparación nombre por nombre sea determinística (crítica I1). Las promos organizadas por un
 banco son una minoría y la regla doble (etiqueta + letra chica) evita falsos positivos.
 
+**Relevamiento (T014, 2026-11-28)**: «Play Digital S.A.» aparece también en la letra chica de las
+promos de los bancos («MODO es propiedad de Play Digital…», 518 de 1.103 páginas), así que lo que
+distingue los dos casos es la sección de entidades, no esa frase. La sección apareció en 104 páginas:
+`7. Entidades Adheridas` (95, cerrada por `8. Suspensión, Modificaciones, Cancelación.`) y
+`Entidades Adheridas` sin número (9, cerrada por `Suspensión, Modificaciones, Cancelación.`).
+
 **Riesgo abierto**: el nombre del título de la sección puede variar ("Entidades Participantes",
 "Bancos adheridos"). La tarea de relevamiento (T-relevar) lista las variantes reales antes de fijar
 el patrón. Una variante desconocida da `banco_no_determinado`, nunca un banco inventado.
@@ -125,8 +131,9 @@ construir la tabla, y el modo comparación mide si la tabla la reproduce.
 ## R7. Porcentaje, tope y tope por banco (FR-015, FR-016)
 
 **Decisión**:
-- Porcentaje: `card.content.row[*].text` con `^(\d{1,2})% de reintegro$` (sin distinguir mayúsculas
-  ni acentos). Exactamente una coincidencia. Si alguna etiqueta es un número, tiene que ser el mismo.
+- Porcentaje: `card.content.row[*].text` con `^(\d{1,2})% de reintegro$`, o con cuotas al final
+  (`20% de reintegro y 3 cuotas`, `20% y hasta 6 cuotas sin interés`, `20% de reintegro y 2 a 3 CSI`),
+  sin distinguir mayúsculas ni acentos. Las cuotas no se modelan. Exactamente una coincidencia. Si alguna etiqueta es un número, tiene que ser el mismo.
 - Tope estructurado (tabla de equivalencias en [contracts/pagina-promo.md](contracts/pagina-promo.md)):
   `cap_amount_period` + `cap_period` (`month` → mensual, `week` → semanal, `day` y `promo` →
   descarte, como hoy), `cap_transaction` → por compra, los dos a la vez → descarte. `cap_type =

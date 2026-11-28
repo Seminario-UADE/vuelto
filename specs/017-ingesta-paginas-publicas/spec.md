@@ -292,7 +292,9 @@ no escribe nada y sale con error.
   porcentajes, canales, bancos, comercios, "reintegro"). Una etiqueta que no está en ninguna de las
   dos descarta la promo con un motivo nuevo, `categoria_no_determinada`, y aparece en el resumen.
   Una promo sin ninguna etiqueta de categoría se descarta con el mismo motivo.
-- **FR-015**: El porcentaje DEBE salir del texto de la tarjeta con la forma "N% de reintegro". Si las
+- **FR-015**: El porcentaje DEBE salir del texto de la tarjeta con la forma "N% de reintegro", o
+  "N% [de reintegro] y [hasta] M cuotas [sin interés]" (las cuotas no se modelan; decisión del
+  2026-11-28 con el relevamiento: 160 de 1.072 tarjetas vigentes tienen esa forma). Si las
   etiquetas traen un número, tiene que coincidir. Si hay más de un porcentaje distinto, "hasta", o
   ninguno, se descarta con `no_es_reintegro` o `otro`, según el caso.
 - **FR-016**: **Tope por banco.** Una promo tiene tope distinto por banco cuando `refund_caps.offer_caps`

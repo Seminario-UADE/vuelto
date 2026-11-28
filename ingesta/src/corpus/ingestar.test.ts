@@ -233,11 +233,11 @@ describe("codigoDeSalida", () => {
 
 describe("opcionesDeArgumentos", () => {
   it("por defecto no escribe y usa la pausa de 1,2 s", () => {
-    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200, fuente: "api" });
+    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200, fuente: "api", comparar: false });
   });
 
   it("lee --aplicar y una pausa propia", () => {
-    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000, fuente: "api" });
+    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000, fuente: "api", comparar: false });
   });
 
   it("una pausa menor a 1000 ms es un error (RNF-13)", () => {
@@ -247,7 +247,7 @@ describe("opcionesDeArgumentos", () => {
   it("--fuente elige entre api (por defecto) y paginas (spec 017)", () => {
     expect(opcionesDeArgumentos(["--fuente", "api"]).fuente).toBe("api");
     expect(opcionesDeArgumentos(["--fuente", "paginas"]).fuente).toBe("paginas");
-    expect(opcionesDeArgumentos(["--fuente=paginas", "--pausa-ms", "1500"])).toEqual({ aplicar: false, pausaMs: 1500, fuente: "paginas" });
+    expect(opcionesDeArgumentos(["--fuente=paginas", "--pausa-ms", "1500"])).toEqual({ aplicar: false, pausaMs: 1500, fuente: "paginas", comparar: false });
   });
 
   it("una fuente desconocida es un error", () => {
@@ -255,7 +255,13 @@ describe("opcionesDeArgumentos", () => {
     expect(() => opcionesDeArgumentos(["--fuente"])).toThrow(/--fuente/);
   });
 
-  it("--fuente paginas todavía no escribe: con --aplicar es un error (la publicación llega con US2)", () => {
-    expect(() => opcionesDeArgumentos(["--fuente", "paginas", "--aplicar"])).toThrow(/todavía no publica/);
+  it("--fuente paginas con --aplicar publica (US2)", () => {
+    expect(opcionesDeArgumentos(["--fuente", "paginas", "--aplicar"])).toMatchObject({ fuente: "paginas", aplicar: true, comparar: false });
+  });
+
+  it("--comparar va solo con --fuente paginas y nunca con --aplicar", () => {
+    expect(opcionesDeArgumentos(["--fuente", "paginas", "--comparar"])).toMatchObject({ fuente: "paginas", comparar: true, aplicar: false });
+    expect(() => opcionesDeArgumentos(["--comparar"])).toThrow(/solo con --fuente paginas/);
+    expect(() => opcionesDeArgumentos(["--fuente", "paginas", "--comparar", "--aplicar"])).toThrow(/no se combina con --aplicar/);
   });
 });

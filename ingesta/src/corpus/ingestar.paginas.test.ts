@@ -4,15 +4,27 @@
  * 100 % está permitido por el `robots.txt` de la corrida.
  */
 import { describe, expect, it, vi } from "vitest";
-import { codigoDeSalidaPaginas, cosecharPaginas, slugsActivos } from "./ingestar.ts";
+import { cosecharPaginas, filasDeLaCosecha, motivosDeFallaPaginas, slugsActivos } from "./ingestar.ts";
+import type { BaseParaPaginas } from "./ingestar.ts";
 import { crearClientePaginas } from "./paginas-modo.ts";
 import { AGENTE, leerRobots } from "./robots.ts";
-import { promocion } from "./test/fabricas.ts";
+import { catalogoReal, promocion } from "./test/fabricas.ts";
 import { aFila } from "./filas.ts";
 import { SLUGS_CON_FIXTURE, archivoDePaginas, fetchDePaginas } from "./test/modo-falso.ts";
 import type { RespuestaFalsa } from "./test/modo-falso.ts";
 
 const ROBOTS = "https://www.modo.com.ar/robots.txt";
+const HOY = "2026-11-28";
+
+/** La base de la corrida: el catálogo real de bancos y estas filas activas. */
+function base(filas: ReturnType<typeof aFila>[] = []): BaseParaPaginas {
+  return {
+    leerBancos: async () => catalogoReal().map((b) => ({ id: b.id, nombre: b.name })),
+    leerPromociones: async () => filas,
+  };
+}
+const cosechar = (cliente: Parameters<typeof cosecharPaginas>[0], slugs: readonly string[]) => cosecharPaginas(cliente, base(), HOY, { slugs });
+const sinFallas = (r: Awaited<ReturnType<typeof cosecharPaginas>>) => motivosDeFallaPaginas(r.resumen, null, null);
 
 function corrida(respuestas: Record<string, RespuestaFalsa | RespuestaFalsa[]> = {}) {
   const { fetch, pedidos } = fetchDePaginas(respuestas);
@@ -33,7 +45,7 @@ describe("cosecharPaginas (US1)", () => {
   it("SC-001: ningún pedido va a /api/, todos están permitidos por robots.txt y llevan el agente", async () => {
     const { cliente, pedidos, momentos } = corrida();
     const slugs = [...SLUGS_CON_FIXTURE, "no-existe-nov26"];
-    const cosecha = await cosecharPaginas(cliente, slugs);
+    const cosecha = await cosechar(cliente, slugs);
     const { lecturas } = cosecha;
 
     expect(lecturas.map((l) => [l.slug, l.resultado])).toEqual([
@@ -51,47 +63,137 @@ describe("cosecharPaginas (US1)", () => {
     }
     // Al menos 1 s entre dos pedidos seguidos (escenario 3).
     for (let i = 1; i < momentos.length; i++) expect(momentos[i]! - momentos[i - 1]!).toBeGreaterThanOrEqual(1000);
-    expect(codigoDeSalidaPaginas(cosecha)).toBe(0);
+    expect(sinFallas(cosecha)).toEqual([]);
   });
 
   it("un robots.txt que prohíbe /promos/ frena la corrida sin pedir ninguna página", async () => {
     const { cliente, pedidos } = corrida({ [ROBOTS]: { estado: 200, cuerpo: "User-agent: *\nDisallow: /promos/\n" } });
-    await expect(cosecharPaginas(cliente, ["coto-noviembre26"])).rejects.toThrow(/robots\.txt prohíbe \/promos\//);
+    await expect(cosechar(cliente, ["coto-noviembre26"])).rejects.toThrow(/robots\.txt prohíbe \/promos\//);
     expect(pedidos.map((p) => p.url)).toEqual([ROBOTS]);
   });
 
   it("un robots.txt que prohíbe el sitemap también frena la corrida (escenario 4)", async () => {
     const { cliente, pedidos } = corrida({ [ROBOTS]: { estado: 200, cuerpo: "User-agent: VueltoBot\nDisallow: /sitemap.xml\n" } });
-    await expect(cosecharPaginas(cliente, ["coto-noviembre26"])).rejects.toThrow(/sitemap/);
+    await expect(cosechar(cliente, ["coto-noviembre26"])).rejects.toThrow(/sitemap/);
     expect(pedidos).toHaveLength(1);
   });
 
   it("un robots.txt caído (5xx) prohíbe todo y frena la corrida", async () => {
     const { cliente } = corrida({ [ROBOTS]: { estado: 503 } });
-    await expect(cosecharPaginas(cliente, ["coto-noviembre26"])).rejects.toThrow(/robots\.txt/);
+    await expect(cosechar(cliente, ["coto-noviembre26"])).rejects.toThrow(/robots\.txt/);
   });
 
   it("un robots.txt que prohíbe un slug deja esa promo como no_se_pudo_leer, sin pedirla, y no falla la corrida", async () => {
     const robots = { estado: 200, cuerpo: `${archivoDePaginas("robots.txt")}\nUser-agent: VueltoBot\nDisallow: /promos/20-farmaplus-nov26\n` };
     const { cliente, pedidos } = corrida({ [ROBOTS]: robots });
-    const cosecha = await cosecharPaginas(cliente, ["coto-noviembre26", "20-farmaplus-nov26"]);
-    const { lecturas, prohibidasPorRobots } = cosecha;
-    expect(lecturas.map((l) => l.resultado)).toEqual(["vigente", "no_se_pudo_leer"]);
-    expect(prohibidasPorRobots).toEqual(["20-farmaplus-nov26"]);
+    const cosecha = await cosechar(cliente, ["coto-noviembre26", "20-farmaplus-nov26"]);
+    expect(cosecha.lecturas.map((l) => l.resultado)).toEqual(["vigente", "no_se_pudo_leer"]);
+    expect(cosecha.resumen.prohibidasPorRobots).toEqual(["20-farmaplus-nov26"]);
+    expect(cosecha.cosecha.slugsSinDatos.has("20-farmaplus-nov26")).toBe(true);
     expect(pedidos.map((p) => p.url)).not.toContain("https://www.modo.com.ar/promos/20-farmaplus-nov26");
-    expect(codigoDeSalidaPaginas(cosecha)).toBe(0);
+    expect(sinFallas(cosecha)).toEqual([]);
   });
 
   it("una página que no se pudo leer por un error de MODO hace fallar la corrida", async () => {
     const { cliente } = corrida({ "https://www.modo.com.ar/promos/coto-noviembre26": { estado: 500 } });
-    const cosecha = await cosecharPaginas(cliente, ["coto-noviembre26"]);
+    const cosecha = await cosechar(cliente, ["coto-noviembre26"]);
     expect(cosecha.lecturas[0]!.resultado).toBe("no_se_pudo_leer");
-    expect(codigoDeSalidaPaginas(cosecha)).toBe(1);
+    expect(sinFallas(cosecha)).toEqual([expect.stringContaining("No se pudo leer la página de coto-noviembre26")]);
   });
 
   it("un 403 frena la corrida", async () => {
     const { cliente } = corrida({ "https://www.modo.com.ar/promos/coto-noviembre26": { estado: 403 } });
-    await expect(cosecharPaginas(cliente, ["coto-noviembre26"])).rejects.toThrow(/403/);
+    await expect(cosechar(cliente, ["coto-noviembre26"])).rejects.toThrow(/403/);
+  });
+});
+
+describe("cosecharPaginas (US2): mapeo, capturas y catálogo de la base", () => {
+  it("mapea las fixtures con el catálogo de la base, sin pedirle bancos a MODO, y no escribe bancos", async () => {
+    const { cliente, pedidos } = corrida();
+    const r = await cosechar(cliente, SLUGS_CON_FIXTURE);
+    expect(pedidos.some((p) => p.url.includes("/banks"))).toBe(false);
+    expect(r.cosecha.bancos).toBeNull();
+    // Farmaplus y WICO (sección de entidades) y Petrelli (regla doble) publican; los demás se descartan con su motivo.
+    const slugs = new Set(r.cosecha.publicables.map((p) => p.promocion.fuenteId.split("#")[0]));
+    expect(slugs).toEqual(new Set(["20-farmaplus-nov26", "20-supermercadospetrelli-icbc-ene26", "combustibles-wico-nov26"]));
+    // Coto nombra «Banco Columbia (Sólo en app bancaria)», que a propósito no tiene alias.
+    expect(r.motivoPorSlug.get("coto-noviembre26")).toBe("banco_no_determinado");
+    expect(r.resumen.bancosSinResolver).toMatchObject({ "Banco Columbia (Sólo en app bancaria)": 1 });
+    expect(r.resumen.publicables).toBe(r.cosecha.publicables.length);
+    expect(r.motivoPorSlug.get("2611-comafi-restaurantes-5off")).toBe("categoria_no_determinada");
+    expect(r.resumen.etiquetasSinResolver).toMatchObject({ mc: 1 });
+    expect(r.resumen.avisos.some((a) => a.startsWith("20-supermercadospetrelli-icbc-ene26:"))).toBe(true);
+  });
+
+  it("una captura por página leída: origen = URL de la página, contenido = la página extraída en JSON canónico (FR-021)", async () => {
+    const { cliente } = corrida();
+    const r = await cosechar(cliente, ["coto-noviembre26"]);
+    expect(r.cosecha.capturas).toHaveLength(1);
+    const captura = r.cosecha.capturas[0]!;
+    expect(captura.origen).toBe("https://www.modo.com.ar/promos/coto-noviembre26");
+    expect(Object.keys(JSON.parse(captura.contenido))).toEqual(["disparo", "etiquetas", "letraChica", "promocion", "tarjeta", "topesPorOferta"]);
+    expect(captura.contenido).not.toContain("<html");
+    expect(r.cosecha.publicables.every((p) => p.origen === captura.origen)).toBe(true);
+  });
+
+  it("sin lista de slugs, revisa los slugs activos de la base", async () => {
+    const { cliente, pedidos } = corrida();
+    const filas = [aFila(promocion({ fuenteId: "coto-noviembre26" }), "c")];
+    await cosecharPaginas(cliente, base(filas), HOY);
+    expect(pedidos.map((p) => p.url)).toEqual([ROBOTS, "https://www.modo.com.ar/promos/coto-noviembre26"]);
+  });
+
+  it("una página inexistente no da de baja sus filas (FR-022: hacen falta dos corridas); una terminada sí", async () => {
+    const html = archivoDePaginas("coto-noviembre26.html").replace('\\"calculated_status\\":\\"running\\"', '\\"calculated_status\\":\\"finished\\"');
+    const { cliente } = corrida({ "https://www.modo.com.ar/promos/coto-noviembre26": { estado: 200, cuerpo: html } });
+    const r = await cosechar(cliente, ["coto-noviembre26", "no-existe-nov26"]);
+    expect(r.lecturas.map((l) => l.resultado)).toEqual(["terminada", "inexistente"]);
+    expect([...r.cosecha.slugsSinDatos]).toEqual(["no-existe-nov26"]);
+    expect(r.motivoPorSlug.get("coto-noviembre26")).toBe("terminada");
+    expect(r.cosecha.publicables).toEqual([]);
+  });
+
+  it("un campo que la tabla no contempla es formato desconocido: no se da de baja y la corrida falla", async () => {
+    const html = archivoDePaginas("20-farmaplus-nov26.html").replace('\\"days_of_week\\":\\"M\\"', '\\"days_of_week\\":\\"Q\\"');
+    const { cliente } = corrida({ "https://www.modo.com.ar/promos/20-farmaplus-nov26": { estado: 200, cuerpo: html } });
+    const r = await cosechar(cliente, ["20-farmaplus-nov26"]);
+    expect(r.resumen.formatoDesconocido).toEqual([{ slug: "20-farmaplus-nov26", ruta: "promotion.days_of_week" }]);
+    expect(r.cosecha.slugsSinDatos.has("20-farmaplus-nov26")).toBe(true);
+    expect(sinFallas(r)).toEqual([expect.stringContaining("Formato desconocido en 20-farmaplus-nov26")]);
+  });
+
+  it("una promo que no pasa la validación (banco fuera del catálogo de la corrida) queda no_publicable y sin baja", async () => {
+    const { cliente } = corrida();
+    const soloICBC: BaseParaPaginas = {
+      leerBancos: async () => catalogoReal().map((b) => ({ id: b.id, nombre: b.name })),
+      leerPromociones: async () => [],
+    };
+    const r = await cosecharPaginas(cliente, soloICBC, HOY, { slugs: ["20-supermercadospetrelli-icbc-ene26", "20-supermercadospetrelli-icbc-ene26"] });
+    expect(r.resumen.descartes.no_publicable).toBe(1);
+    expect(r.cosecha.slugsSinDatos.has("20-supermercadospetrelli-icbc-ene26")).toBe(true);
+  });
+
+  it("filasDeLaCosecha da las filas como quedarían en la base", async () => {
+    const { cliente } = corrida();
+    const r = await cosechar(cliente, ["20-supermercadospetrelli-icbc-ene26"]);
+    expect(filasDeLaCosecha(r.cosecha).map((f) => [f.fuente_id, f.tope_periodo, f.categoria_id])).toEqual([["20-supermercadospetrelli-icbc-ene26", "semanal", 1]]);
+  });
+});
+
+describe("motivosDeFallaPaginas", () => {
+  it("suma la publicación frenada, los slugs retenidos por compras y la comparación que no pasa", async () => {
+    const { cliente } = corrida();
+    const r = await cosechar(cliente, ["coto-noviembre26"]);
+    const motivos = motivosDeFallaPaginas(
+      r.resumen,
+      { ok: false, motivo: "menos de la mitad", retenidosPorCompras: ["p"] },
+      { pasa: false, reproducidas: 1, filasBase: 10, umbral: 0.9 } as never,
+    );
+    expect(motivos).toEqual([
+      "menos de la mitad",
+      expect.stringContaining("No se escribió p"),
+      expect.stringContaining("La comparación no pasa: 1 de 10"),
+    ]);
   });
 });
 

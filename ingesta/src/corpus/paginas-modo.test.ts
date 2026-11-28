@@ -309,9 +309,14 @@ describe("estadoDeLaPagina", () => {
     return paginaPromo({ promocion: { ...p.promocion, ...cambios } });
   };
 
-  it("running y activa: vigente; scheduled: por_empezar", () => {
+  it("running y activa: vigente; next_for_product: por_empezar (relevamiento T014)", () => {
     expect(estadoDeLaPagina(paginaPromo(), "2026-11-28")).toBe("vigente");
-    expect(estadoDeLaPagina(conPromocion({ calculated_status: "scheduled" }), "2026-11-28")).toBe("por_empezar");
+    expect(estadoDeLaPagina(conPromocion({ calculated_status: "next_for_product" }), "2026-11-28")).toBe("por_empezar");
+  });
+
+  it("finished y finished_for_product: terminada aunque stop_date no haya pasado", () => {
+    expect(estadoDeLaPagina(conPromocion({ calculated_status: "finished" }), "2026-11-28")).toBe("terminada");
+    expect(estadoDeLaPagina(conPromocion({ calculated_status: "finished_for_product" }), "2026-11-28")).toBe("terminada");
   });
 
   it("no activa o con stop_date pasado: terminada", () => {
@@ -321,7 +326,7 @@ describe("estadoDeLaPagina", () => {
   });
 
   it("un calculated_status desconocido da null (formato desconocido), nunca un supuesto", () => {
-    expect(estadoDeLaPagina(conPromocion({ calculated_status: "finished" }), "2026-11-28")).toBeNull();
+    expect(estadoDeLaPagina(conPromocion({ calculated_status: "scheduled" }), "2026-11-28")).toBeNull();
     expect(estadoDeLaPagina(conPromocion({ calculated_status: undefined }), "2026-11-28")).toBeNull();
   });
 

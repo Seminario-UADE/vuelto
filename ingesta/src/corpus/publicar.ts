@@ -56,12 +56,14 @@ export interface ClienteBase {
   /** Upsert por `(fuente, fuente_id)` de un lote. */
   guardarPromociones(filas: FilaPromocion[]): Promise<void>;
   darDeBaja(ids: string[], cuando: string): Promise<void>;
+  /** De estos ids de promoción, los que tienen alguna compra con `fecha >= desde` (FR-018). Solo lee. */
+  comprasEnElPeriodo(ids: string[], desde: string): Promise<string[]>;
 }
 
 /** Lo que cosechó una corrida de la ingesta. */
 export interface Cosecha {
-  /** El catálogo de bancos de MODO del día. */
-  bancos: BancoCatalogo[];
+  /** El catálogo de bancos de MODO del día; `null` con la fuente de páginas, que no lo escribe (FR-013). */
+  bancos: BancoCatalogo[] | null;
   /** Una por promo con detalle, publicable o no: el registro crudo de lo que dijo MODO. */
   capturas: Captura[];
   /** Las promos que pasaron el mapeo y la validación, con el origen de su captura. */
@@ -83,6 +85,11 @@ export interface ResultadoPublicacion {
   /** Por qué no se escribió nada, si `ok` es `false`. */
   motivo: string | null;
   resumen: ResumenPublicacion;
+  /**
+   * Slugs que no se escribieron ni se dieron de baja porque su conjunto de `fuente_id` cambió y una fila
+   * que se daría de baja tiene compras en el mes en curso (FR-018). Cuentan como «no se pudo leer».
+   */
+  retenidosPorCompras: string[];
 }
 
 export interface OpcionesPublicacion {
@@ -128,6 +135,7 @@ export async function publicar(
       aplicado: false,
       motivo: `La corrida publicaría ${deseadas.size} promos y hay ${activas.length} activas: menos de la mitad. Puede ser un cambio de formato de MODO; no se escribió nada.`,
       resumen,
+      retenidosPorCompras: [],
     };
   }
 
@@ -140,7 +148,7 @@ export async function publicar(
   for (const c of categoriasAEscribir) resumen.categorias[categoriasActuales.has(c.id) ? "actualizar" : "insertar"]++;
 
   const bancosActuales = new Map((await cliente.leerBancos()).map((b) => [b.id, b.nombre]));
-  const bancosAEscribir = cosecha.bancos
+  const bancosAEscribir = (cosecha.bancos ?? [])
     .filter((b) => bancosActuales.get(b.id) !== b.name)
     .map((b) => ({ id: b.id, nombre: b.name }));
   for (const b of bancosAEscribir) resumen.bancos[bancosActuales.has(b.id) ? "actualizar" : "insertar"]++;
@@ -163,8 +171,11 @@ export async function publicar(
     }
   }
 
+  const retenidos = await slugsRetenidosPorCompras(cosecha, activas, cliente, primerDiaDelMes(opciones.ahora()));
+
   const aEscribir: { promocion: PromocionIngestada; origen: string }[] = [];
   for (const publicable of cosecha.publicables) {
+    if (retenidos.has(slugBase(publicable.promocion.fuenteId))) continue;
     // La captura todavía no tiene id si es nueva: se compara con un id provisorio, que `comparable` ignora.
     const fila = aFila(publicable.promocion, SIN_ESCRIBIR);
     const actual = porClave.get(fila.fuente_id);
@@ -177,7 +188,9 @@ export async function publicar(
     }
     aEscribir.push(publicable);
   }
-  const aDarDeBaja = activas.filter((f) => !deseadas.has(f.fuente_id) && !cosecha.slugsSinDatos.has(slugBase(f.fuente_id)));
+  const aDarDeBaja = activas.filter(
+    (f) => !deseadas.has(f.fuente_id) && !cosecha.slugsSinDatos.has(slugBase(f.fuente_id)) && !retenidos.has(slugBase(f.fuente_id)),
+  );
   resumen.promociones.darDeBaja = aDarDeBaja.length;
 
   if (opciones.aplicar) {
@@ -195,7 +208,41 @@ export async function publicar(
     const cuando = opciones.ahora();
     for (const lote of lotes(aDarDeBaja.map((f) => f.id))) await cliente.darDeBaja(lote, cuando);
   }
-  return { ok: true, aplicado: opciones.aplicar, motivo: null, resumen };
+  return { ok: true, aplicado: opciones.aplicar, motivo: null, resumen, retenidosPorCompras: [...retenidos].sort() };
+}
+
+/** El primer día del mes en curso en Argentina (UTC−3, sin horario de verano), como `AAAA-MM-01`. */
+export function primerDiaDelMes(ahora: string): string {
+  return `${new Date(Date.parse(ahora) - 3 * 3600 * 1000).toISOString().slice(0, 7)}-01`;
+}
+
+/**
+ * FR-018 (R8): un slug cuyo conjunto de `fuente_id` cambia reemplaza filas por otras con otro id. Si alguna
+ * de las que se darían de baja tiene compras en el mes, el tope que ya consumió esa persona dejaría de
+ * contar y su saldo se inflaría (constitución §V): el slug queda como estaba. Solo se consulta en ese caso,
+ * y solo para los slugs que siguen con filas (una promo que terminó no cambia de id: se da de baja).
+ */
+async function slugsRetenidosPorCompras(
+  cosecha: Cosecha,
+  activas: readonly FilaEscrita[],
+  cliente: ClienteBase,
+  desde: string,
+): Promise<Set<string>> {
+  const nuevos = new Map<string, Set<string>>();
+  for (const { promocion } of cosecha.publicables) {
+    const slug = slugBase(promocion.fuenteId);
+    nuevos.set(slug, (nuevos.get(slug) ?? new Set()).add(promocion.fuenteId));
+  }
+  const salen = new Map<string, string>();
+  for (const f of activas) {
+    const nuevo = nuevos.get(slugBase(f.fuente_id));
+    if (nuevo !== undefined && !nuevo.has(f.fuente_id)) salen.set(f.id, slugBase(f.fuente_id));
+  }
+  const retenidos = new Set<string>();
+  for (const lote of lotes([...salen.keys()])) {
+    for (const id of await cliente.comprasEnElPeriodo(lote, desde)) retenidos.add(salen.get(id)!);
+  }
+  return retenidos;
 }
 
 // ---------- Acceso a la base ----------
@@ -320,6 +367,11 @@ export function crearClienteSupabase(url: string, clave: string): ClienteBase {
     },
     async darDeBaja(ids, cuando) {
       fallar("dar de baja", (await supabase.from("promociones").update({ dada_de_baja_en: cuando }).in("id", ids)).error);
+    },
+    async comprasEnElPeriodo(ids, desde) {
+      const { data, error } = await supabase.from("compras").select("promocion_id").in("promocion_id", ids).gte("fecha", desde);
+      fallar("leer compras del período", error);
+      return [...new Set((data ?? []).map((c: { promocion_id: string }) => c.promocion_id))];
     },
   };
 }
