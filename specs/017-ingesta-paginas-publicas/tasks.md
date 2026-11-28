@@ -27,20 +27,20 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 ## Phase 1: Setup · issue #177
 
-- [ ] T001 Guardar fixtures reales, recortadas al payload que se usa, en `C/test/paginas/`: las páginas de `coto-noviembre26`, `20-farmaplus-nov26`, `20-supermercadospetrelli-icbc-ene26`, `combustibles-wico-nov26`, `30-corrientes-supermercados-ene26` y `2611-comafi-restaurantes-5off` (bajadas con 1,2 s de pausa y el agente de R12), el `robots.txt` de MODO del 2026-11-27, y un `sitemap.xml` chico de 20 URLs (incluidas 2 que no son promos). Anotar la fecha de captura en `C/test/paginas/LEEME.md`
-- [ ] T002 [P] Agregar a `C/test/fabricas.ts` fábricas de `PaginaPromo` y de filas de `paginas_modo`, y a `C/test/modo-falso.ts` un `fetch` falso que sirve las fixtures de T001 por URL y registra cada pedido con sus cabeceras
+- [X] T001 Guardar fixtures reales, recortadas al payload que se usa, en `C/test/paginas/`: las páginas de `coto-noviembre26`, `20-farmaplus-nov26`, `20-supermercadospetrelli-icbc-ene26`, `combustibles-wico-nov26`, `30-corrientes-supermercados-ene26` y `2611-comafi-restaurantes-5off` (bajadas con 1,2 s de pausa y el agente de R12), el `robots.txt` de MODO del 2026-11-27, y un `sitemap.xml` chico de 20 URLs (incluidas 2 que no son promos). Anotar la fecha de captura en `C/test/paginas/LEEME.md`
+- [X] T002 [P] Agregar a `C/test/fabricas.ts` fábricas de `PaginaPromo` y de filas de `paginas_modo`, y a `C/test/modo-falso.ts` un `fetch` falso que sirve las fixtures de T001 por URL y registra cada pedido con sus cabeceras
 
 ---
 
 ## Phase 2: Foundational (bloquea todas las historias) · issue #177
 
-- [ ] T003 Sumar `categoria_no_determinada` y `no_es_promo` a `MOTIVOS_DESCARTE` en `C/tipos.ts`, y los tipos `PaginaPromo`, `LecturaDePagina` y `Estado` (`vigente | por_empezar | terminada | inexistente | no_es_promo | no_se_pudo_leer | vista_sin_leer`) de [data-model.md](data-model.md)
-- [ ] T004 [P] Pruebas de `extraerPagina` en `C/pagina.test.ts`: cada fixture de T001 da su `PaginaPromo`; un HTML sin payload, con dos objetos de promo o con una fila `T` truncada da error de formato; la letra chica conserva los cortes de `<li>` y `<p>` como saltos de línea; el largo de las filas `T` se cuenta en bytes UTF-8 (una fixture con acentos)
-- [ ] T005 Implementar `extraerPagina(html): PaginaPromo` en `C/pagina.ts` según R1 (juntar `self.__next_f.push`, filas `id:T<hex>,` y `id:json`, el único objeto con `promotion.trigger_params`, letra chica a texto plano), sin dependencias
-- [ ] T006 [P] Pruebas de `robots.ts` en `C/robots.test.ts`: con el `robots.txt` real, `/promos/coto-noviembre26` está permitido y `/promos/api/rewards/x`, `/api/x`, `/pagar/x` y `/x_error` no; el grupo `VueltoBot` gana sobre `*`; gana la regla más larga y `Allow` en el empate; `*` y `$`; un 4xx da todo permitido y un 5xx todo prohibido
-- [ ] T007 Implementar `C/robots.ts` (RFC 9309, R2): `leerRobots(texto, agente)` y `permitido(ruta)`
-- [ ] T008 [P] Migración `supabase/migrations/<timestamp>_paginas_modo.sql` con la tabla de [data-model.md](data-model.md): `slug text primary key` con check `^[a-z0-9][a-z0-9._-]*$` (sin distinguir mayúsculas), `resultado text not null` con check de los 7 estados, `inexistente_seguidas smallint not null default 0`, el resto de las columnas nullables. En la misma migración: `enable row level security`, `revoke all … from anon, authenticated` y `grant all … to service_role`
-- [ ] T009 [P] Prueba pgTAP `supabase/tests/database/paginas_modo_rls.test.sql`: `anon` y `authenticated` no pueden leer ni escribir `paginas_modo`, y `service_role` sí
+- [X] T003 Sumar `categoria_no_determinada` y `no_es_promo` a `MOTIVOS_DESCARTE` en `C/tipos.ts`, y los tipos `PaginaPromo`, `LecturaDePagina` y `Estado` (`vigente | por_empezar | terminada | inexistente | no_es_promo | no_se_pudo_leer | vista_sin_leer`) de [data-model.md](data-model.md)
+- [X] T004 [P] Pruebas de `extraerPagina` en `C/pagina.test.ts`: cada fixture de T001 da su `PaginaPromo`; un HTML sin payload, con dos objetos de promo o con una fila `T` truncada da error de formato; la letra chica conserva los cortes de `<li>` y `<p>` como saltos de línea; el largo de las filas `T` se cuenta en bytes UTF-8 (una fixture con acentos)
+- [X] T005 Implementar `extraerPagina(html): PaginaPromo` en `C/pagina.ts` según R1 (juntar `self.__next_f.push`, filas `id:T<hex>,` y `id:json`, el único objeto con `promotion.trigger_params`, letra chica a texto plano), sin dependencias
+- [X] T006 [P] Pruebas de `robots.ts` en `C/robots.test.ts`: con el `robots.txt` real, `/promos/coto-noviembre26` está permitido y `/promos/api/rewards/x`, `/api/x`, `/pagar/x` y `/x_error` no; el grupo `VueltoBot` gana sobre `*`; gana la regla más larga y `Allow` en el empate; `*` y `$`; un 4xx da todo permitido y un 5xx todo prohibido
+- [X] T007 Implementar `C/robots.ts` (RFC 9309, R2): `leerRobots(texto, agente)` y `permitido(ruta)`
+- [X] T008 [P] Migración `supabase/migrations/<timestamp>_paginas_modo.sql` con la tabla de [data-model.md](data-model.md): `slug text primary key` con check `^[a-z0-9][a-z0-9._-]*$` (sin distinguir mayúsculas), `resultado text not null` con check de los 7 estados, `inexistente_seguidas smallint not null default 0`, el resto de las columnas nullables. En la misma migración: `enable row level security`, `revoke all … from anon, authenticated` y `grant all … to service_role`
+- [X] T009 [P] Prueba pgTAP `supabase/tests/database/paginas_modo_rls.test.sql`: `anon` y `authenticated` no pueden leer ni escribir `paginas_modo`, y `service_role` sí
 
 **Checkpoint**: se puede extraer una página y evaluar `robots.txt`. La tabla existe localmente.
 

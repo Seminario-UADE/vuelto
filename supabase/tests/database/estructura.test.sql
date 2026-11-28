@@ -9,12 +9,14 @@ $$, 'toda tabla de public tiene RLS activa');
 
 select is_empty($$
   select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'capturas_crudas'
+  where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname not in ('capturas_crudas', 'paginas_modo')
     and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname)
-$$, 'toda tabla salvo capturas_crudas tiene al menos una policy');
+$$, 'toda tabla salvo las privadas de la ingesta (capturas_crudas, paginas_modo) tiene al menos una policy');
 
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'capturas_crudas'), 0,
   'capturas_crudas no tiene policies (solo la service role)');
+select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'paginas_modo'), 0,
+  'paginas_modo no tiene policies (solo la service role, spec 017)');
 
 select is_empty($$
   select table_name, column_name from information_schema.columns
