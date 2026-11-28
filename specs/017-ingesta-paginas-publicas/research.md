@@ -36,7 +36,7 @@ con tests sobre páginas reales guardadas como fixtures.
 ## R2. `robots.txt` (FR-002, US1)
 
 **Decisión**: un parser propio de RFC 9309, chico y testeado: grupos por `User-agent` (sin
-distinguir mayúsculas), selección del grupo `vuelto` / `vuelto*` por el token de producto `VueltoBot`
+distinguir mayúsculas), selección del grupo cuyo `User-agent` es el token de producto `VueltoBot` (coincidencia exacta, sin distinguir mayúsculas)
 y si no `*`, reglas `Allow` y `Disallow` con `*` y `$`, gana la coincidencia más larga y `Allow` en
 el empate. 4xx = todo permitido, 5xx o red = todo prohibido (la corrida falla).
 
@@ -47,6 +47,8 @@ el empate. 4xx = todo permitido, 5xx o red = todo prohibido (la corrida falla).
 **Hallazgo**: en el `robots.txt` actual, el primer `User-agent: *` queda en el **mismo grupo** que
 los bots de IA (no hay reglas entre ellos), así que `*` recibe `Allow: /` y los `Disallow` de abajo.
 `/promos/<slug>` queda permitido y `/api/` prohibido. Es el caso de prueba principal.
+Ojo: `Disallow: /api/` solo alcanza rutas que **empiezan** con `/api/`; `/promos/api/…` queda
+permitido por `robots.txt`. Que la ingesta no la pida lo garantiza FR-001 en el cliente, no el parser.
 
 ## R3. Sitemap y descubrimiento (FR-005 a FR-010, US3)
 

@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AGENTE, leerRobots, robotsDeRespuesta } from "./robots.ts";
+import { archivoDePaginas } from "./test/modo-falso.ts";
 
 // El robots.txt real de MODO, bajado una vez (research.md §R2).
-const ROBOTS_MODO = readFileSync(new URL("./test/paginas/robots.txt", import.meta.url), "utf8");
+const ROBOTS_MODO = archivoDePaginas("robots.txt");
 
 describe("AGENTE", () => {
   it("se presenta como VueltoBot con la URL del repo", () => {

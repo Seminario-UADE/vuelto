@@ -3628,6 +3628,34 @@ confirmarla en el comercio equivocado ni dejarla duplicada.
 
 ---
 
+## 2026-11-28 — Spec 017, base de la fuente nueva: página, robots.txt y paginas_modo (issue #177)
+
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T001-T009, con
+subagentes para escribir en paralelo las pruebas de `pagina.ts`, `robots.ts` y la pgTAP.
+
+**Objetivo:** dejar lo que necesitan todas las historias de la spec 017: fixtures reales,
+lectura del payload de la página de una promo, `robots.txt` según RFC 9309 y la tabla privada
+`paginas_modo`.
+
+**Prompts principales:**
+1. "Implementá los issues #177 y después #178 [...] con un PR por issue. Pruebas primero, sin
+   red [...]. Ninguna dependencia nueva. T001 es la única tarea que toca la red [...]. Nunca
+   pidas nada bajo /api/."
+
+**Resultado:**
+- T001: se bajaron las 6 páginas y el `robots.txt` (1,2 s de pausa, agente `VueltoBot/1.0`), se
+  recortaron al payload que usa la ingesta (4 filas en 3 `push`) y se verificó que el objeto de
+  la promo del recorte es igual al de la página entera. El sitemap chico se armó a mano.
+- `extraerPagina` (`pagina.ts`) lee el payload RSC sin dependencias; el largo de las filas `T`
+  se cuenta en bytes UTF-8. `robots.ts` implementa RFC 9309. 76 pruebas nuevas, sin red.
+- Migración `paginas_modo` con RLS y sin policies (solo `service_role`) y su prueba pgTAP. La
+  prueba estructural suma `paginas_modo` a las tablas sin policies a propósito.
+- Desvío de la spec, documentado: T006 pedía que `/promos/api/rewards/x` diera prohibido, pero
+  con RFC 9309 `Disallow: /api/` solo alcanza rutas que empiezan con `/api/`. La prueba deja
+  constancia de que esa ruta la frena el cliente (FR-001, T010), no `robots.txt`.
+
+---
+
 ## YYYY-MM-DD — Título de la sesión
 
 **Herramienta:**

@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FormatoDePaginaDesconocido, extraerPagina, letraChicaATexto } from "./pagina.ts";
-
-type Libre = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+import { archivoDePaginas, type Libre } from "./test/modo-falso.ts";
 
 function cargar(nombre: string): string {
-  return readFileSync(new URL(`./test/paginas/${nombre}.html`, import.meta.url), "utf8");
+  return archivoDePaginas(`${nombre}.html`);
 }
 
 /** Fila JSON del payload: `<id>:<json>\n`. */
