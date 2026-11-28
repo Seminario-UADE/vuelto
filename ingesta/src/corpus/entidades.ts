@@ -18,6 +18,7 @@
 import { claveComercio, normalizar } from "@vuelto/motor";
 import { ALIAS_DE_LA_PAGINA } from "./bancos-alias.ts";
 import { indexarCatalogo, resolverBanco } from "./bancos.ts";
+import { NIVEL_DE_CLIENTE } from "./etiquetas.ts";
 import type { BancoCatalogo, PaginaPromo } from "./tipos.ts";
 
 export type BancosDeLaPagina =
@@ -30,8 +31,6 @@ export type BancosDeLaPagina =
       sinResolver: string[];
     };
 
-/** Señales de un nivel de cliente en un renglón de la sección (como `NIVEL_DE_CLIENTE` de `mapear.ts`). */
-const NIVEL_DE_CLIENTE = /selecta|\b(?:platinum|black|signature|infinite|nivel\s*\d)\b/i;
 
 const TITULO = /^(?:\d+(?:\.\d+)*\.?\s*)?entidades (?:adheridas|participantes)[.:]?$/;
 const TITULO_NUMERADO = /^\d+(?:\.\d+)*\.?\s+\S/;

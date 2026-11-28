@@ -300,7 +300,8 @@ no escribe nada y sale con error.
 - **FR-016**: **Tope por banco.** Una promo tiene tope distinto por banco cuando `refund_caps.offer_caps`
   trae topes por banco, o cuando la letra chica asigna montos distintos a bancos distintos. En ese
   caso, el tope de cada banco sale de la letra chica con reglas fijas (el nombre del banco seguido de
-  su monto y período, o una tabla banco-monto) o de `offer_caps`. La parte de un banco sin
+  su monto y período, o una tabla banco-monto) o de `offer_caps` (en el relevamiento del 2026-11-28
+  vino vacío en todas las páginas: hasta conocer su forma, uno no vacío da `formato_desconocido`). La parte de un banco sin
   exactamente un tope con monto y período representables se descarta con `tope_no_representable`, y
   las demás se publican. Las partes de un mismo banco en varias categorías comparten un grupo de tope
   propio de ese banco (`modo:<slug>:<banco>`). Si el porcentaje también cambia por banco, se descarta

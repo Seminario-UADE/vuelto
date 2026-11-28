@@ -190,6 +190,14 @@ export const ETIQUETAS_DE_NIVEL: ReadonlySet<string> = new Set([
 ]);
 const SEGMENTO_SIN_GENERAL = /^seg_[a-fh-z]+$/;
 
+/**
+ * Señales de un nivel de cliente en un texto de la página (nombre, descripción interna, renglones de la
+ * tarjeta o de la sección de entidades): las de `mapear.ts` más «business» (45 tarjetas dicen «30% de
+ * reintegro Business») y «preferencial». Es la única lista para la fuente de páginas; las etiquetas
+ * suman además los códigos que solo aparecen como etiqueta (`ETIQUETAS_DE_NIVEL`).
+ */
+export const NIVEL_DE_CLIENTE = /selecta|\b(?:platinum|black|signature|infinite|business|preferencial|nivel\s*\d)\b/i;
+
 /** Lo que la propia promo nombra y que vale como etiqueta conocida en esta corrida. */
 export interface NombresPropios {
   slug: string;

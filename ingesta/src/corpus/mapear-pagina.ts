@@ -19,9 +19,10 @@ import { ALIAS_DE_LA_PAGINA } from "./bancos-alias.ts";
 import { resolverBanco } from "./bancos.ts";
 import { esObjeto, type Objeto } from "./crudo.ts";
 import { CANALES, DIAS, REDES, esFechaISO } from "./dominio.ts";
-import { bancosDeLaPagina } from "./entidades.ts";
-import { categoriasDeLasEtiquetas } from "./etiquetas.ts";
+import { bancosDeLaPagina, renglonesDeEntidades } from "./entidades.ts";
+import { NIVEL_DE_CLIENTE, categoriasDeLasEtiquetas } from "./etiquetas.ts";
 import { ErrorDeMapeo, type ResultadoMapeo } from "./mapear.ts";
+import { ESTADO_CALCULADO } from "./paginas-modo.ts";
 import { FUENTE_INGESTA } from "./tipos.ts";
 import type { BancoCatalogo, MotivoDescarte, PaginaPromo, PromocionIngestada } from "./tipos.ts";
 
@@ -64,9 +65,6 @@ function booleano(x: unknown, ruta: string): boolean {
   return x;
 }
 
-/** `calculated_status` conocidos (relevamiento T014); el resto es formato desconocido. */
-const VIGENTES = new Set(["running", "next_for_product"]);
-const TERMINADAS = new Set(["finished", "finished_for_product"]);
 
 const DIA_DE_LETRA: Readonly<Record<string, Dia>> = { L: "lun", M: "mar", X: "mie", J: "jue", V: "vie", S: "sab", D: "dom" };
 
@@ -151,11 +149,6 @@ function mapearTope(d: Objeto): TopeDeLaPagina | { noRepresentable: string } {
   return { monto: porCompra, periodo: "por_compra", tipo };
 }
 
-/**
- * Señales de un nivel de cliente en el nombre, la descripción interna o la tarjeta: las de `mapear.ts` más
- * «business» (45 tarjetas dicen «30% de reintegro Business» en el relevamiento).
- */
-const NIVEL_DE_CLIENTE = /selecta|\b(?:platinum|black|signature|infinite|business|nivel\s*\d)\b/i;
 
 const PORCENTAJE = /^(\d{1,2})% de reintegro$/;
 /** «20% de reintegro y 3 cuotas», «20% y hasta 6 cuotas sin interés», «20% de reintegro y 2 a 3 csi» (decisión del 2026-11-28). */
@@ -272,10 +265,11 @@ export function mapearPagina(pagina: PaginaPromo, opciones: OpcionesMapeoPagina)
 
   // Estado (la página no trae más que estos valores; otro es formato desconocido).
   const calculado = P.calculated_status;
-  if (typeof calculado !== "string" || (!VIGENTES.has(calculado) && !TERMINADAS.has(calculado))) {
-    throw new ErrorDeMapeo("promotion.calculated_status", `estado desconocido: ${JSON.stringify(calculado)}`);
+  const estado = typeof calculado === "string" && Object.hasOwn(ESTADO_CALCULADO, calculado) ? ESTADO_CALCULADO[calculado] : undefined;
+  if (estado === undefined) throw new ErrorDeMapeo("promotion.calculated_status", `estado desconocido: ${JSON.stringify(calculado)}`);
+  if (P.status !== "active" || estado === "terminada") {
+    return descartar("vencida_en_la_fuente", `status = ${String(P.status)}, calculated_status = ${String(calculado)}`);
   }
-  if (P.status !== "active" || TERMINADAS.has(calculado)) return descartar("vencida_en_la_fuente", `status = ${String(P.status)}, calculated_status = ${calculado}`);
   for (const lado of ["start_date", "stop_date"] as const) {
     if (!esFechaISO(P[lado])) throw new ErrorDeMapeo(`promotion.${lado}`, "se esperaba una fecha ISO");
   }
@@ -341,19 +335,24 @@ export function mapearPagina(pagina: PaginaPromo, opciones: OpcionesMapeoPagina)
       porcentaje: recortar(`card.content.row: «${pct.renglon}»`),
       categoriaId: recortar(`meta.search_tags: ${pagina.etiquetas.join(", ")}`),
       bancoId: recortar(bancoFuente),
+      "vigencia.desde": `promotion.start_date = ${desde}`,
+      "vigencia.hasta": `promotion.stop_date = ${hasta}`,
       "vigencia.dias": `promotion.days_of_week = ${JSON.stringify(P.days_of_week)}`,
+      tarjetas: recortar(`trigger_params: apply_to_debit ${String(D.apply_to_debit)}, apply_to_credit ${String(D.apply_to_credit)}`),
       canal: recortar(`promotion.payment_flow = ${JSON.stringify(P.payment_flow)}`),
     };
     if (comercio !== null) f.comercio = recortar(`card.content.row[0]: «${comercio}»`);
-    if (topeFuente !== null) f["tope.monto"] = recortar(topeFuente);
+    if (minimo > 0) f.montoMinimo = `trigger_params.min_amount = ${minimo}`;
+    if (topeFuente !== null) {
+      f["tope.monto"] = recortar(topeFuente);
+      f["tope.periodo"] = recortar(topeFuente);
+    }
     return f;
   };
-  const fuenteDelBanco = (bancoId: string): string => {
-    const nombre = opciones.catalogo.find((b) => b.id === bancoId)?.name ?? bancoId;
-    return pagina.letraChica !== null && /entidades (?:adheridas|participantes)/i.test(normalizar(pagina.letraChica))
-      ? `letra chica, Entidades Adheridas: ${nombre}`
-      : `etiqueta o slug + letra chica: ${nombre}`;
-  };
+  const nombreDelBanco = (bancoId: string): string => opciones.catalogo.find((b) => b.id === bancoId)?.name ?? bancoId;
+  const conSeccion = pagina.letraChica !== null && renglonesDeEntidades(pagina.letraChica) !== null;
+  const fuenteDelBanco = (bancoId: string): string =>
+    conSeccion ? `letra chica, Entidades Adheridas: ${nombreDelBanco(bancoId)}` : `etiqueta o slug + letra chica: ${nombreDelBanco(bancoId)}`;
 
   // Una promo partida comparte el tope entre partes, como en `mapear.ts` (constitución §V). Con `cap_type = bank`,
   // o con montos distintos por banco en la letra chica, cada banco tiene el suyo: solo comparten las partes de un
@@ -370,8 +369,7 @@ export function mapearPagina(pagina: PaginaPromo, opciones: OpcionesMapeoPagina)
     if (distintoPorBanco) {
       const delBanco = porBanco.topes.get(bancoId) ?? [];
       if (delBanco.length !== 1) {
-        const nombre = opciones.catalogo.find((b) => b.id === bancoId)?.name ?? bancoId;
-        descartes.push({ slug, motivo: "tope_no_representable", detalle: `La letra chica da topes distintos por banco y ${nombre} tiene ${delBanco.length}.` });
+        descartes.push({ slug, motivo: "tope_no_representable", detalle: `La letra chica da topes distintos por banco y ${nombreDelBanco(bancoId)} tiene ${delBanco.length}.` });
         continue;
       }
       ({ monto, periodo } = delBanco[0]!);

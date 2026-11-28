@@ -36,7 +36,7 @@ import { crearClienteMODO, urlDetalle } from "./modo.ts";
 import type { ClienteMODO } from "./modo.ts";
 import { crearClientePaginas, urlDePagina } from "./paginas-modo.ts";
 import type { ClientePaginas } from "./paginas-modo.ts";
-import { comprobarAcceso, crearClienteSupabase, leerEntorno, publicar } from "./publicar.ts";
+import { SIN_ESCRIBIR, comprobarAcceso, crearClienteSupabase, leerEntorno, publicar } from "./publicar.ts";
 import type { ClienteBase, Cosecha, ResultadoPublicacion, ResumenPublicacion } from "./publicar.ts";
 import type { FilaPromocion } from "./filas.ts";
 import type { BancoCatalogo, Descarte, Estado, LecturaDePagina, MotivoDescarte } from "./tipos.ts";
@@ -170,9 +170,8 @@ const retenidoPorCompras = (slug: string): string =>
   `No se escribió ${slug}: cambian sus fuente_id y una fila que se daría de baja tiene compras este mes (FR-018).`;
 
 /** 1 si algo quedó sin leer o la publicación se frenó; 0 si no. Un descarte no es un error. */
-export function codigoDeSalida(resumen: ResumenCosecha, publicacion: { ok: boolean; retenidosPorCompras?: readonly string[] }): number {
-  const retenidos = publicacion.retenidosPorCompras?.length ?? 0;
-  return !publicacion.ok || retenidos > 0 || resumen.detalleConError.length > 0 || resumen.formatoDesconocido.length > 0 ? 1 : 0;
+export function codigoDeSalida(resumen: ResumenCosecha, publicacion: Pick<ResultadoPublicacion, "ok" | "retenidosPorCompras">): number {
+  return !publicacion.ok || publicacion.retenidosPorCompras.length > 0 || resumen.detalleConError.length > 0 || resumen.formatoDesconocido.length > 0 ? 1 : 0;
 }
 
 /**
@@ -181,11 +180,11 @@ export function codigoDeSalida(resumen: ResumenCosecha, publicacion: { ok: boole
  */
 export function motivosDeFalla(
   resumen: ResumenCosecha,
-  publicacion: { ok: boolean; motivo: string | null; retenidosPorCompras?: readonly string[] },
+  publicacion: Pick<ResultadoPublicacion, "ok" | "motivo" | "retenidosPorCompras">,
 ): string[] {
   const motivos: string[] = [];
   if (!publicacion.ok) motivos.push(publicacion.motivo ?? "La publicación se frenó sin informar el motivo.");
-  for (const s of publicacion.retenidosPorCompras ?? []) motivos.push(retenidoPorCompras(s));
+  for (const s of publicacion.retenidosPorCompras) motivos.push(retenidoPorCompras(s));
   for (const e of resumen.detalleConError) motivos.push(`Falló el detalle de ${e.slug}: ${e.error}`);
   for (const f of resumen.formatoDesconocido) motivos.push(`Formato desconocido en ${f.slug}: ${f.ruta} (hay que actualizar el mapeo)`);
   return motivos;
@@ -200,7 +199,7 @@ const lineasDe = (cuenta: Readonly<Record<string, number>>): string =>
 /** El resumen de la corrida en Markdown, para la página del job en GitHub Actions. */
 export function resumenParaActions(
   resumen: ResumenCosecha,
-  publicacion: { ok: boolean; motivo: string | null; resumen: ResumenPublicacion },
+  publicacion: Pick<ResultadoPublicacion, "ok" | "motivo" | "resumen" | "retenidosPorCompras">,
 ): string {
   const { listado } = resumen;
   const p = publicacion.resumen.promociones;
@@ -412,7 +411,7 @@ export function motivosDeFallaPaginas(
  * tiene id: `captura_cruda_id` no se compara (FR-024).
  */
 export function filasDeLaCosecha(cosecha: Cosecha): ReturnType<typeof aFila>[] {
-  return cosecha.publicables.map(({ promocion }) => aFila(promocion, "00000000-0000-0000-0000-000000000000"));
+  return cosecha.publicables.map(({ promocion }) => aFila(promocion, SIN_ESCRIBIR));
 }
 
 /** Cuántas páginas dieron cada resultado. */

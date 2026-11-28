@@ -53,7 +53,7 @@ describe("con sección de entidades (organizada por MODO)", () => {
   });
 
   it("«Selecta», «Black», «Signature» o «Platinum» en un renglón dan nivel_de_cliente", () => {
-    for (const nivel of ["Macro Selecta", "Banco Galicia Black", "Banco ICBC Signature", "Banco BBVA Platinum"]) {
+    for (const nivel of ["Macro Selecta", "Banco Galicia Black", "Banco ICBC Signature", "Banco BBVA Platinum", "Macro Business"]) {
       const p = paginaPromo({ letraChica: `Entidades Adheridas\nBanco Nación\n${nivel}\nSuspensión, Modificaciones, Cancelación.` });
       expect(bancosDeLaPagina(p, "x", catalogo)).toMatchObject({ ok: false, motivo: "nivel_de_cliente" });
     }

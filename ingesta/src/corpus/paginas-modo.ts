@@ -65,7 +65,7 @@ type Respuesta = { estado: number; texto: string; ubicacion: string | null } | {
  * `calculated_status` conocidos, fijados con el relevamiento de 1.115 páginas (T014,
  * `specs/017-ingesta-paginas-publicas/relevamiento.md`). Cualquier otro da `null`.
  */
-const ESTADO_CALCULADO: Readonly<Record<string, Estado>> = {
+export const ESTADO_CALCULADO: Readonly<Record<string, Estado>> = {
   running: "vigente",
   next_for_product: "por_empezar",
   finished: "terminada",

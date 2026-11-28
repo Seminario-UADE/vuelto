@@ -19,7 +19,7 @@
  * `docs/architecture/04-infrastructure.md`).
  */
 import { createClient } from "@supabase/supabase-js";
-import { CATEGORIAS_MODO } from "@vuelto/motor";
+import { CATEGORIAS_MODO, fechaArgentina } from "@vuelto/motor";
 import { COLUMNAS_PROMOCION, aFila, comparable } from "./filas.ts";
 import type { FilaEscrita, FilaPromocion } from "./filas.ts";
 import { slugBase } from "./ids.ts";
@@ -115,7 +115,7 @@ function lotes<T>(items: readonly T[]): T[][] {
 }
 
 /** Id provisorio de una captura que todavía no se escribió (solo en modo de prueba). */
-const SIN_ESCRIBIR = "00000000-0000-0000-0000-000000000000";
+export const SIN_ESCRIBIR = "00000000-0000-0000-0000-000000000000";
 
 export async function publicar(
   cosecha: Cosecha,
@@ -213,7 +213,7 @@ export async function publicar(
 
 /** El primer día del mes en curso en Argentina (UTC−3, sin horario de verano), como `AAAA-MM-01`. */
 export function primerDiaDelMes(ahora: string): string {
-  return `${new Date(Date.parse(ahora) - 3 * 3600 * 1000).toISOString().slice(0, 7)}-01`;
+  return `${fechaArgentina(new Date(ahora)).slice(0, 7)}-01`;
 }
 
 /**

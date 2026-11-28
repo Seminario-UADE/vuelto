@@ -168,18 +168,24 @@ describe("codigoDeSalida", () => {
   };
 
   it("0 si todo se leyó y se publicó: un descarte no es un error", () => {
-    expect(codigoDeSalida(base, { ok: true })).toBe(0);
+    expect(codigoDeSalida(base, { ok: true, retenidosPorCompras: [] })).toBe(0);
   });
 
   it("1 si un detalle falló, si hay un formato desconocido o si el resguardo frenó la escritura", () => {
-    expect(codigoDeSalida({ ...base, detalleConError: [{ slug: "a", error: "x" }] }, { ok: true })).toBe(1);
-    expect(codigoDeSalida({ ...base, formatoDesconocido: [{ slug: "a", ruta: "x" }] }, { ok: true })).toBe(1);
-    expect(codigoDeSalida(base, { ok: false })).toBe(1);
+    expect(codigoDeSalida({ ...base, detalleConError: [{ slug: "a", error: "x" }] }, { ok: true, retenidosPorCompras: [] })).toBe(1);
+    expect(codigoDeSalida({ ...base, formatoDesconocido: [{ slug: "a", ruta: "x" }] }, { ok: true, retenidosPorCompras: [] })).toBe(1);
+    expect(codigoDeSalida(base, { ok: false, retenidosPorCompras: [] })).toBe(1);
+  });
+
+  it("1 y un motivo por slug si FR-018 retuvo alguno por compras del mes", () => {
+    expect(codigoDeSalida(base, { ok: true, retenidosPorCompras: ["p"] })).toBe(1);
+    expect(motivosDeFalla(base, { ok: true, motivo: null, retenidosPorCompras: ["p"] })).toEqual([expect.stringContaining("No se escribió p")]);
   });
 
   const PUBLICADO = {
     ok: true,
     motivo: null,
+    retenidosPorCompras: [],
     resumen: {
       categorias: { insertar: 0, actualizar: 0 },
       bancos: { insertar: 0, actualizar: 0 },
@@ -189,17 +195,17 @@ describe("codigoDeSalida", () => {
   };
 
   it("sin fallas no hay motivos; con fallas, uno por cada cosa que quedó sin leer o sin escribir", () => {
-    expect(motivosDeFalla(base, { ok: true, motivo: null })).toEqual([]);
+    expect(motivosDeFalla(base, { ok: true, motivo: null, retenidosPorCompras: [] })).toEqual([]);
     const motivos = motivosDeFalla(
       { ...base, detalleConError: [{ slug: "a", error: "MODO respondió 503" }], formatoDesconocido: [{ slug: "b", ruta: "offers[0].limits" }] },
-      { ok: false, motivo: "menos de la mitad" },
+      { ok: false, motivo: "menos de la mitad", retenidosPorCompras: [] },
     );
     expect(motivos).toHaveLength(3);
     expect(motivos[0]).toBe("menos de la mitad");
     expect(motivos[1]).toContain("a: MODO respondió 503");
     expect(motivos[2]).toContain("b: offers[0].limits");
     // Hay un motivo exactamente cuando el código de salida es 1.
-    expect(motivosDeFalla(base, { ok: false, motivo: null })).toHaveLength(1);
+    expect(motivosDeFalla(base, { ok: false, motivo: null, retenidosPorCompras: [] })).toHaveLength(1);
   });
 
   it("el resumen para Actions dice si salió bien y trae el desglose y las cadenas", () => {

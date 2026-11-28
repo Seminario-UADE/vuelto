@@ -143,6 +143,9 @@ construir la tabla, y el modo comparación mide si la tabla la reproduce.
   entrada identifica un banco del catálogo; (b) en la letra chica, líneas de la forma `<banco>:
   tope … $<monto> … por <mes|semana>` o una tabla banco-monto. El patrón exacto se fija con la
   evidencia de la tarea de relevamiento (en la muestra no apareció ningún caso).
+  **Relevamiento (T014)**: `offer_caps` vino vacío en las 1.115 páginas, así que su forma no se
+  conoce: uno no vacío da `formato_desconocido` hasta que aparezca y se pueda mapear sin suponer
+  (T021 lo prueba así). Se implementó el caso (b) con la forma `<banco>: tope … $X … por mes|semana`.
 - Si los datos estructurados y la letra chica se contradicen (Petrelli), mandan los estructurados y
   se agrega un aviso con los dos fragmentos.
 
@@ -159,8 +162,9 @@ cambiar la regla del `fuente_id`.
 
 ## R9. Capturas crudas (FR-021)
 
-**Decisión**: el contenido de la captura es `jsonCanonico({ promocion, tarjeta, etiquetas,
-letraChica })`, con la letra chica en texto plano (R1, paso 4). El campo `origen` es la URL de la
+**Decisión**: el contenido de la captura es la `PaginaPromo` extraída en JSON canónico
+(`promocion`, `disparo`, `topesPorOferta`, `tarjeta`, `etiquetas`, `letraChica`), con la letra chica
+en texto plano (R1, paso 4). `disparo` va porque de ahí salen redes, mínimo y tope (T023). El campo `origen` es la URL de la
 página. Las imágenes, los colores y el resto del HTML no se guardan.
 
 **Rationale**: con el HTML entero, cada pedido sería una captura nueva (crítica I9).
