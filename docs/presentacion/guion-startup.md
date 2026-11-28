@@ -1,5 +1,9 @@
 # Guion del pitch — UADE Startup 2026 (8 min + 3 de preguntas)
 
+> **Versión de respaldo.** El deck que vamos a usar es la keynote,
+> [`vuelto-keynote.html`](vuelto-keynote.html), con su guion en [`guion-keynote.md`](guion-keynote.md).
+> Este archivo queda para la versión de 9 slides.
+
 Sigue la guía de la cátedra («Preparamos nuestro pitch», 2.ª edición 2026). El guion de la
 entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
 
@@ -26,8 +30,8 @@ entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
   atajos de arriba: **`N`** muestra las notas abajo (para ensayar) y **`P`** abre la vista de
   presentador en otra ventana (slide actual, la que sigue, notas y tiempo de la parte); desde
   esa ventana también se pasan las slides. Con dos pantallas: la presentación en el proyector y
-  la vista de presentador en la notebook. Su PDF es `entrega/Startup_Pitch_keynote.pdf`.
-  Hay que elegir una de las dos versiones para entregar como `Startup_Pitch.pdf`.
+  la vista de presentador en la notebook. Es la versión que se usa: su PDF es
+  `entrega/Startup_Pitch.pdf`.
 
 > **Regla del guion:** lo que falta se dice en voz alta. Los números salen del deck y de los
 > docs del repo; no se agrega ninguno de memoria.
@@ -41,7 +45,7 @@ entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
    video generado con IA. Las capturas animadas del deck anterior **no** sirven acá. Al
    guardarla con ese nombre, el deck la toma sola; si falta, la slide 5 avisa que está
    pendiente.
-3. Regenerar `entrega/Startup_Pitch.pdf` si cambia el deck (ver `entrega/LEEME.md`).
+3. Regenerar `entrega/Startup_Pitch.pdf` (desde la keynote) si cambia el deck (ver `entrega/LEEME.md`).
 
 ## Reparto (somos 4: la guía piensa en 6 o 7)
 

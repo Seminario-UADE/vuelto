@@ -5,6 +5,9 @@ guía de la cátedra: comercial (fuera de los 8 min) → 8:00 de pitch en 7 part
 preguntas. El mismo texto está en las notas de cada slide: se ve con `N` (abajo, para ensayar) o
 en la vista de presentador (`P`, en la notebook).
 
+**Es la versión que vamos a usar.** Su PDF es `entrega/Startup_Pitch.pdf` (ver
+[`entrega/LEEME.md`](entrega/LEEME.md)); la versión de 9 slides queda como respaldo.
+
 > **Regla del guion:** no hay que decirlo de memoria palabra por palabra; sí hay que respetar
 > los números y los tiempos. Ningún número se agrega de memoria: todos salen de los docs del
 > repo. Lo que falta se dice en voz alta.
