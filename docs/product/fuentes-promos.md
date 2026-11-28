@@ -34,7 +34,7 @@ abierto en `pendientes.md`.
 ### MODO
 
 - URL de promos: `modo.com.ar/promos`.
-- `robots.txt` (`modo.com.ar/robots.txt`) permite todo (`Allow: /`), y nombra explícitamente bots de IA como permitidos (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `Gemini-User`). Bloquea solo `/api/`, `/data/` y rutas de flujo interno (`/pagar/`, `/scan-qr/`, `/validar-identidad/`).
+- `robots.txt` (`modo.com.ar/robots.txt`) permite todo (`Allow: /`), y nombra explícitamente bots de IA como permitidos (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `Gemini-User`). Bloquea solo `/api/`, `/data/` y rutas de flujo interno (`/pagar/`, `/scan-qr/`, `/validar-identidad/`). Ojo: según RFC 9309 esas reglas alcanzan solo las rutas que **empiezan** así, de modo que `/promos/api/rewards/*` (la API de abajo) queda permitida por `robots.txt`. Que la ingesta deje de usarla (spec 017) es una decisión prudente propia, no algo que pida ese archivo.
 - Términos de uso (`modo.com.ar/terminos-y-condiciones`), leídos con fetch directo: sin cláusula de scraping. Solo una genérica de no usar mecanismos para impedir el funcionamiento del sitio.
 - Estructura confirmada con Playwright real: el HTML crudo (sin JS) trae solo 47 caracteres de texto visible (el `<title>`); el contenido renderizado tiene 3251 caracteres de texto visible con las promos. **SPA confirmada.**
 - **Hallazgo posterior, más importante que lo anterior**: inspeccionando las requests de red que dispara la página se encontró que MODO expone una **API REST pública y sin autenticación** (`www.modo.com.ar/promos/api/rewards/...`) que responde con `curl` común, sin necesidad de navegador:
