@@ -125,8 +125,8 @@ Abajo a la izquierda corre la cuenta de 100 s.]
 **Slide 13 · Arquitectura**, paso 1 (0:20) →
 
 Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos
-los días, una ingesta en GitHub Actions lee la API pública de MODO y publica las promociones en
-Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
+los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube
+a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
 
 → paso 2 (0:15)
 
@@ -218,16 +218,22 @@ Respuestas cortas: una frase, el dato y listo. Si no sabemos algo, se dice.
 
 **Desarrollo**
 - *¿Por qué el motor en el celular?* Responde sin red y siempre igual para los mismos datos.
-- *¿De dónde salen las promos?* De la API pública de MODO, todos los días, sin carga manual ni
-  revisión humana: si falta un dato obligatorio, la promo no se publica.
+- *¿De dónde salen las promos?* De la web de MODO, todos los días, sin carga manual ni
+  revisión humana: si falta un dato obligatorio, la promo no se publica. Estamos pasando a leer
+  solo las páginas de cada promo que MODO publica para los buscadores, respetando su `robots.txt`
+  y con un bot que se identifica, en lugar del servicio interno de su web.
+- *¿Pueden usar los datos de MODO?* Hicimos una auditoría legal de la ingesta. Pedimos una página
+  por vez, con pausa, y no leemos datos personales. Los términos de MODO prohíben recorrer el
+  sitio con herramientas automáticas, así que esto reduce el riesgo pero no lo elimina: lo que lo
+  cierra es un permiso escrito de MODO, y es un próximo paso.
 - *¿Por qué no le preguntan a un modelo con qué pagar?* Rompe el determinismo y los tests: la
   misma compra tiene que dar siempre la misma respuesta.
 
 **Evolución**
 - *¿Y los datos personales?* La foto del ticket no se guarda: se manda a Groq, que no la retiene,
   y se descarta. Cada tabla tiene sus reglas de acceso; las claves no están en el celular.
-- *¿Escala?* La ingesta y el motor no dependen de cuántos usuarios haya; sumar fuentes sin API es
-  el trabajo grande.
+- *¿Escala?* La ingesta y el motor no dependen de cuántos usuarios haya; sumar cada fuente nueva es
+  el trabajo grande, porque cada una publica las promos a su manera.
 - *¿Qué falta?* Leer la letra chica con IA, medir la lectura con más tickets y el chequeo de
   salud de la ingesta.
 

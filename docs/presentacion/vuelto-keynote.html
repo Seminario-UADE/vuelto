@@ -406,7 +406,7 @@ La tercera: el tope, siempre con su base. No mostramos una cifra falsamente prec
   <section class="slide steps center" data-part="5" data-steps="4" data-title="Arquitectura">
     <div class="eyebrow r">Por dentro</div>
     <h2 class="md r" style="--i:1">El motor corre en tu celular. <span class="muted">Sin red.</span></h2>
-    <svg class="dia r" style="--i:2" viewBox="0 0 1088 380" role="img" aria-label="La ingesta lee a diario la API pública de MODO y publica las promos en Supabase; la app Expo las sincroniza y corre el motor de reglas en el celular. Fuera del camino crítico, la app manda la foto del ticket a una Edge Function que la lee con Groq, y pide el cálculo del gasto en grupo a otra Edge Function con el mismo motor.">
+    <svg class="dia r" style="--i:2" viewBox="0 0 1088 380" role="img" aria-label="La ingesta lee a diario las promos que MODO publica en su web y publica las promos en Supabase; la app Expo las sincroniza y corre el motor de reglas en el celular. Fuera del camino crítico, la app manda la foto del ticket a una Edge Function que la lee con Groq, y pide el cálculo del gasto en grupo a otra Edge Function con el mismo motor.">
       <defs><marker id="ka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/></marker><marker id="kd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--warn)"/></marker></defs>
       <rect class="band" x="0" y="0" width="1088" height="170" rx="22"/>
       <text x="24" y="34" class="tag" style="fill:var(--vuelto)">CAMINO CRÍTICO · SIN MODELO DE LENGUAJE</text>
@@ -416,7 +416,7 @@ La tercera: el tope, siempre con su base. No mostramos una cifra falsamente prec
         <circle r="6"><animateMotion dur="3.2s" begin="2.13s" repeatCount="indefinite" path="M120 101 H975"/></circle>
       </g>
       <g data-s="1">
-        <rect class="box" x="24" y="56" width="196" height="90" rx="18"/><text x="44" y="94" class="ttl">API de MODO</text><text x="44" y="124" class="sub2">promos públicas</text>
+        <rect class="box" x="24" y="56" width="196" height="90" rx="18"/><text x="44" y="94" class="ttl">MODO</text><text x="44" y="124" class="sub2">promos públicas</text>
         <rect class="box" x="310" y="56" width="210" height="90" rx="18"/><text x="330" y="94" class="ttl">Ingesta</text><text x="330" y="124" class="sub2">GitHub Actions</text>
         <rect class="box" x="610" y="56" width="196" height="90" rx="18"/><text x="630" y="94" class="ttl">Supabase</text><text x="630" y="124" class="sub2">Postgres + RLS</text>
         <path class="arrow" d="M220 101 H306" marker-end="url(#ka)"/><text class="verb" x="265" y="88">lee a diario</text>
@@ -442,7 +442,7 @@ La tercera: el tope, siempre con su base. No mostramos una cifra falsamente prec
       </g>
     </svg>
     <aside class="notes">AGUSTÍN · 1:00 en 4 pasos
-1 (0:20) Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee la API pública de MODO y publica las promociones en Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
+1 (0:20) Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
 2 (0:15) La app, hecha en Expo, sincroniza esas promos y corre el motor de reglas en el celular. Por eso responde sin red, y siempre igual para los mismos datos.
 3 (0:10) La foto del ticket va a una Edge Function que la lee con Groq. Lee, no decide.
 4 (0:10) Y el gasto en grupo es otra Edge Function, con el mismo motor.</aside>

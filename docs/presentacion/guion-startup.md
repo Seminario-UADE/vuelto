@@ -103,7 +103,7 @@ Tener el MVP abierto para preguntas (la guía lo pide).
 
 El diagrama se arma en 4 pasos: cada `→` enciende una parte. Cada flecha dice qué hace.
 
-1. **Las promos** (0:20): la ingesta **lee a diario** la API pública de MODO y **publica** en
+1. **Las promos** (0:20): la ingesta **lee a diario** las promociones que MODO publica en su web y **publica** en
    Supabase (Postgres con RLS). Sin carga manual.
 2. **La app** (0:20): la app Expo **sincroniza** promos y compras. **El motor de reglas corre
    en el celular**, sin red. Los puntos que se mueven son las promos viajando hasta la app.
@@ -169,15 +169,21 @@ o datos de otros usuarios (el grupo).
 
 **Desarrollo**
 - *¿Por qué el motor en el celular?* Responde sin red y siempre igual para los mismos datos.
-- *¿De dónde salen las promos?* De la API pública de MODO, todos los días, sin carga manual
-  ni revisión humana: si falta un dato obligatorio, la promo no se publica (ADR-011).
+- *¿De dónde salen las promos?* De la web de MODO, todos los días, sin carga manual ni
+  revisión humana: si falta un dato obligatorio, la promo no se publica (ADR-011). Estamos
+  pasando a leer solo las páginas públicas de cada promo, respetando `robots.txt` y con un bot
+  que se identifica, en lugar del servicio interno de su web (spec 017).
+- *¿Pueden usar los datos de MODO?* Hicimos una auditoría legal de la ingesta. Una página por
+  vez, con pausa, sin datos personales. Los términos de MODO prohíben recorrer el sitio con
+  herramientas automáticas: esto reduce el riesgo, y lo que lo cierra es un permiso escrito de
+  MODO (próximo paso).
 - *¿Por qué no le preguntan a un modelo con qué pagar?* Rompe el determinismo y los tests.
 
 **Evolución**
 - *¿Y los datos personales?* La foto del ticket no se guarda: se manda a Groq (Zero Data
   Retention) y se descarta. RLS en cada tabla; las keys no están en el celular.
-- *¿Escala?* La ingesta y el motor no dependen de la cantidad de usuarios; sumar fuentes
-  sin API es el trabajo grande.
+- *¿Escala?* La ingesta y el motor no dependen de la cantidad de usuarios; sumar cada fuente
+  nueva es el trabajo grande: cada una publica las promos a su manera.
 - *¿Qué falta?* Leer la letra chica con Gemini (ADR-014), medir la lectura con más tickets,
   el chequeo de salud de la ingesta (#52).
 
