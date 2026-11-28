@@ -20,15 +20,22 @@
  * se reintenta una vez antes de darlo por «no se puede leer».
  */
 
+import {
+  PAUSA_MINIMA_MS,
+  REINTENTOS_429_POR_DEFECTO,
+  REINTENTOS_POR_DEFECTO,
+  TIMEOUT_POR_DEFECTO_MS,
+  esperaDe429,
+  motivoDeFalla,
+} from "./reintentos.ts";
+
+/** Se movió a `reintentos.ts` (spec 017): lo comparten la API y las páginas públicas. */
+export { esperaDe429 };
+
 const BASE = "https://www.modo.com.ar/promos/api/rewards";
 const USER_AGENT = "VueltoBot (UADE)";
-const PAUSA_MINIMA_MS = 1000;
 const POR_PAGINA = 100;
 const RUTA_DETALLE = "/v2/benefit";
-/** Tiempo máximo de un pedido entero (respuesta y cuerpo). Sin esto, una conexión colgada consume el job de 90 minutos. */
-const TIMEOUT_POR_DEFECTO_MS = 30_000;
-/** Lo máximo que se espera por un 429, pida lo que pida `Retry-After`: el job tiene tope de tiempo. */
-const ESPERA_MAXIMA_429_MS = 60_000;
 /** Los parámetros con los que la web pide el contenedor y las secciones. */
 const ORIGEN_WEB = "source=web_modo";
 
@@ -76,31 +83,13 @@ export interface ClienteMODO {
   bancos(): Promise<unknown[]>;
 }
 
-/**
- * Cuánto esperar antes de reintentar un 429: el mayor entre `Retry-After` (segundos o fecha HTTP) y un
- * backoff exponencial (pausa × 2^intento), con tope. `intento` empieza en 1.
- */
-export function esperaDe429(retryAfter: string | null, intento: number, pausaMs: number, ahora: () => number = Date.now): number {
-  const backoff = pausaMs * 2 ** intento;
-  let pedido = 0;
-  if (retryAfter !== null && retryAfter.trim() !== "") {
-    const segundos = Number(retryAfter);
-    if (Number.isFinite(segundos) && segundos >= 0) pedido = segundos * 1000;
-    else {
-      const fecha = Date.parse(retryAfter);
-      if (!Number.isNaN(fecha)) pedido = Math.max(0, fecha - ahora());
-    }
-  }
-  return Math.min(ESPERA_MAXIMA_429_MS, Math.max(backoff, pedido));
-}
-
 export function crearClienteMODO(opciones: OpcionesMODO): ClienteMODO {
   if (opciones.pausaMs < PAUSA_MINIMA_MS) {
     throw new Error(`La pausa entre pedidos tiene que ser de al menos ${PAUSA_MINIMA_MS} ms (RNF-13).`);
   }
   const maxPaginas = opciones.maxPaginas ?? 200;
-  const reintentos = opciones.reintentos ?? 2;
-  const reintentos429 = opciones.reintentos429 ?? 4;
+  const reintentos = opciones.reintentos ?? REINTENTOS_POR_DEFECTO;
+  const reintentos429 = opciones.reintentos429 ?? REINTENTOS_429_POR_DEFECTO;
   const reintentos400 = opciones.reintentos400 ?? 1;
   const timeoutMs = opciones.timeoutMs ?? TIMEOUT_POR_DEFECTO_MS;
   let hizoPedidos = false;
@@ -129,7 +118,7 @@ export function crearClienteMODO(opciones: OpcionesMODO): ClienteMODO {
         });
         texto = await respuesta.text();
       } catch (error) {
-        const motivo = error instanceof Error && error.name === "TimeoutError" ? `Se agotaron los ${timeoutMs} ms` : error instanceof Error ? error.message : String(error);
+        const motivo = motivoDeFalla(error, timeoutMs);
         if (++fallas > reintentos) {
           throw new Error(`Falló la conexión con ${url}: ${motivo} (después de ${reintentos + 1} intentos)`, { cause: error });
         }

@@ -3660,6 +3660,34 @@ lectura del payload de la página de una promo, `robots.txt` según RFC 9309 y l
 
 ---
 
+## 2026-11-28 — Spec 017, US1: la ingesta pide solo páginas públicas (issue #178)
+
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T010-T013, en la misma
+sesión que #177.
+
+**Objetivo:** el cliente de páginas públicas de MODO con agente identificado, pausa, reintentos y
+`robots.txt`, más la opción `--fuente`, sin cambiar la corrida de hoy.
+
+**Prompts principales:**
+1. (El mismo pedido de #177.) "Con --fuente api (el valor por defecto) el comportamiento de hoy no
+   cambia: las pruebas existentes tienen que seguir pasando."
+
+**Resultado:**
+- `paginas-modo.ts`: `robots()`, `sitemap(url)` (120 s) y `pagina(slug)`. Rechaza cualquier ruta
+  con `/api/` antes de pedirla y lo prohibido por `robots.txt`; no sigue redirecciones solo (una
+  fuera de `/promos/<slug>` da `inexistente`); un 403 frena la corrida. Un `calculated_status`
+  desconocido da `no_se_pudo_leer`, nunca un estado supuesto.
+- La espera del 429 y los valores por defecto de los reintentos pasaron a `reintentos.ts`, que
+  usan los dos clientes; las pruebas de `modo.ts` siguen iguales y pasan.
+- `--fuente api|paginas` (por defecto `api`). Con `paginas` nunca se crea el cliente de la API y,
+  como el mapeo llega con US2, la corrida solo pide y clasifica: con `--aplicar` es un error.
+- Prueba de integración de SC-001 con el `fetch` falso: 0 pedidos a `/api/`, todos permitidos, el
+  agente en cada uno y ≥ 1 s entre pedidos.
+- Las dos pruebas existentes de `opcionesDeArgumentos` comparan el objeto entero: se les sumó
+  `fuente: "api"`, que es justamente el valor por defecto que no cambia.
+
+---
+
 ## YYYY-MM-DD — Título de la sesión
 
 **Herramienta:**

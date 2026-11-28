@@ -233,14 +233,29 @@ describe("codigoDeSalida", () => {
 
 describe("opcionesDeArgumentos", () => {
   it("por defecto no escribe y usa la pausa de 1,2 s", () => {
-    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200 });
+    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200, fuente: "api" });
   });
 
   it("lee --aplicar y una pausa propia", () => {
-    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000 });
+    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000, fuente: "api" });
   });
 
   it("una pausa menor a 1000 ms es un error (RNF-13)", () => {
     expect(() => opcionesDeArgumentos(["--pausa-ms", "500"])).toThrow(/1000/);
+  });
+
+  it("--fuente elige entre api (por defecto) y paginas (spec 017)", () => {
+    expect(opcionesDeArgumentos(["--fuente", "api"]).fuente).toBe("api");
+    expect(opcionesDeArgumentos(["--fuente", "paginas"]).fuente).toBe("paginas");
+    expect(opcionesDeArgumentos(["--fuente=paginas", "--pausa-ms", "1500"])).toEqual({ aplicar: false, pausaMs: 1500, fuente: "paginas" });
+  });
+
+  it("una fuente desconocida es un error", () => {
+    expect(() => opcionesDeArgumentos(["--fuente", "listado"])).toThrow(/--fuente/);
+    expect(() => opcionesDeArgumentos(["--fuente"])).toThrow(/--fuente/);
+  });
+
+  it("--fuente paginas todavía no escribe: con --aplicar es un error (la publicación llega con US2)", () => {
+    expect(() => opcionesDeArgumentos(["--fuente", "paginas", "--aplicar"])).toThrow(/todavía no publica/);
   });
 });
