@@ -4,7 +4,7 @@ Sigue la guía de la cátedra («Preparamos nuestro pitch», 2.ª edición 2026)
 entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
 
 - **Fechas:** lunes 30/11 y martes 1/12 (Salón Xperience) o miércoles 9/12 (Aula Magna).
-  `[PENDIENTE: cuál nos toca]`.
+  Nos toca el **martes 1/12** (Salón Xperience).
 - **Dinámica:** comercial (40 s, antes del pitch y fuera de los 8 min) → pitch con demo
   (8:00) → preguntas del jurado (3:00).
 - **Deck:** [`vuelto-startup.html`](vuelto-startup.html), 9 slides. `F` pantalla completa,
@@ -34,9 +34,8 @@ entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
 
 ## Pendientes antes del evento
 
-1. **Comercial nuevo de 40 s como máximo** (`entrega/Startup_Comercial.mp4`). Mientras tanto
-   la slide 1 pasa `videos/Vuelto_profesional_final_v2.mp4`, que dura 1:26: no cumple la guía.
-   Al tenerlo, cambiar el `src` del `<video id="comercial">`.
+1. ~~Comercial de 40 s como máximo~~ **Listo:** `entrega/Startup_Comercial.mp4`, 37 s. La slide 1 ya
+   lo pasa. Falta probarlo en el proyector, con sonido.
 2. **Grabación real de la demo** (`entrega/Startup_DemoMVP.mp4`): captura de pantalla de la
    app funcionando, sin voz, de 100 s como máximo. La guía prohíbe animaciones, prototipos y
    video generado con IA. Las capturas animadas del deck anterior **no** sirven acá. Al
@@ -184,7 +183,7 @@ o datos de otros usuarios (el grupo).
 ## Checklist de la guía
 
 - [x] Logo PNG listo y legible (`entrega/Startup_Logo.png`)
-- [ ] Comercial MP4 probado (≤ 40 s)
+- [x] Comercial MP4 (37 s, `entrega/Startup_Comercial.mp4`) · [ ] probado en el proyector
 - [ ] DemoMVP.mp4: captura real y validada
 - [x] Pitch PDF (`entrega/Startup_Pitch.pdf`) · [ ] MVP funcional abierto el día del evento
 - [x] Diagrama de arquitectura entendible

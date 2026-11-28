@@ -36,8 +36,7 @@ recorta de las partes 2, 5 y 6 (las frases marcadas *[recortable]*). **La demo y
 
 [Joaquín aprieta `Espacio` y espera a que termine. No se habla encima del video.]
 
-> Hoy pasa el video de 1:26 (`videos/Vuelto_profesional_final_v2.mp4`). Va el comercial nuevo
-> de 40 s como máximo cuando esté.
+> Pasa el comercial de 37 s (`entrega/Startup_Comercial.mp4`).
 
 ---
 
