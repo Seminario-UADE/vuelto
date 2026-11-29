@@ -38,7 +38,7 @@ interface BaseFalsa {
 }
 
 /** Una base en memoria que aplica de verdad lo que se le escribe: sirve para probar la idempotencia. */
-function baseFalsa(inicial: FilaPromocion[] = []): BaseFalsa {
+function baseFalsa(inicial: FilaPromocion[] = [], compras: { promocionId: string; fecha: string }[] = []): BaseFalsa {
   const promociones = new Map<string, FilaPromocion>();
   for (const f of inicial) promociones.set(`${f.fuente}|${f.fuente_id}`, structuredClone(f));
   const capturas: BaseFalsa["capturas"] = [];
@@ -79,6 +79,10 @@ function baseFalsa(inicial: FilaPromocion[] = []): BaseFalsa {
       llamadas.push("guardarPromociones");
       lotes.promociones.push(filas.length);
       for (const f of filas) promociones.set(`${f.fuente}|${f.fuente_id}`, structuredClone(f));
+    },
+    comprasEnElPeriodo: async (ids, desde) => {
+      llamadas.push(`comprasEnElPeriodo:${desde}`);
+      return [...new Set(compras.filter((c) => ids.includes(c.promocionId) && c.fecha >= desde).map((c) => c.promocionId))];
     },
     darDeBaja: async (ids, cuando) => {
       llamadas.push("darDeBaja");
@@ -244,6 +248,63 @@ describe("publicar — bajas y reactivación", () => {
     await publicar(cosecha([promocion({ fuenteId: "p#b-1" })]), base.cliente, APLICAR);
     expect(base.promociones.get("modo|p#b-1")!.dada_de_baja_en).toBeNull();
     expect(base.promociones.get("modo|p#b-2")!.dada_de_baja_en).toBe(AHORA());
+  });
+});
+
+describe("publicar — ids estables con compras en el período (FR-018)", () => {
+  const partida = () => [fila(promocion({ fuenteId: "p#b-1" }), { id: "id-b1" }), fila(promocion({ fuenteId: "p#b-2" }), { id: "id-b2" })];
+
+  it("si los fuente_id de un slug cambian y una fila que se daría de baja tiene compras del mes, el slug no se toca", async () => {
+    const base = baseFalsa(partida(), [{ promocionId: "id-b2", fecha: "2026-11-01" }]);
+    const r = await publicar(cosecha([promocion({ fuenteId: "p" })]), base.cliente, APLICAR);
+    expect(r.retenidosPorCompras).toEqual(["p"]);
+    expect(r.resumen.promociones).toMatchObject({ insertar: 0, darDeBaja: 0 });
+    expect(base.promociones.has("modo|p")).toBe(false);
+    expect(base.promociones.get("modo|p#b-2")!.dada_de_baja_en).toBeNull();
+    expect(base.llamadas).toContain("comprasEnElPeriodo:2026-11-01");
+  });
+
+  it("sin compras desde el primer día del mes, se reemplaza normalmente", async () => {
+    const base = baseFalsa(partida(), [{ promocionId: "id-b2", fecha: "2026-10-31" }]);
+    const r = await publicar(cosecha([promocion({ fuenteId: "p" })]), base.cliente, APLICAR);
+    expect(r.retenidosPorCompras).toEqual([]);
+    expect(base.promociones.get("modo|p")!.dada_de_baja_en).toBeNull();
+    expect(base.promociones.get("modo|p#b-1")!.dada_de_baja_en).toBe(AHORA());
+  });
+
+  it("el mes es el de Argentina: a las 01:00 UTC del 1 de diciembre todavía es noviembre", async () => {
+    const base = baseFalsa(partida(), [{ promocionId: "id-b2", fecha: "2026-11-15" }]);
+    const r = await publicar(cosecha([promocion({ fuenteId: "p" })]), base.cliente, { aplicar: true, ahora: () => "2026-12-01T01:00:00.000Z" });
+    expect(r.retenidosPorCompras).toEqual(["p"]);
+  });
+
+  it("solo consulta compras si el conjunto cambió, y solo por las filas que se darían de baja", async () => {
+    const base = baseFalsa(partida());
+    await publicar(cosecha([promocion({ fuenteId: "p#b-1" }), promocion({ fuenteId: "p#b-2" })]), base.cliente, APLICAR);
+    expect(base.llamadas.some((l) => l.startsWith("comprasEnElPeriodo"))).toBe(false);
+  });
+
+  it("una promo que terminó (sin filas nuevas) se da de baja aunque tenga compras: su id no cambió", async () => {
+    const base = baseFalsa(partida(), [{ promocionId: "id-b1", fecha: "2026-11-02" }]);
+    const r = await publicar(cosecha([promocion({ fuenteId: "otra" })]), base.cliente, { aplicar: true, ahora: AHORA });
+    expect(r.retenidosPorCompras).toEqual([]);
+    expect(r.resumen.promociones.darDeBaja).toBe(2);
+  });
+
+  it("en modo de prueba también informa el slug retenido, sin escribir", async () => {
+    const base = baseFalsa(partida(), [{ promocionId: "id-b2", fecha: "2026-11-02" }]);
+    const r = await publicar(cosecha([promocion({ fuenteId: "p#b-1" })]), base.cliente, PRUEBA);
+    expect(r.retenidosPorCompras).toEqual(["p"]);
+    expect(base.llamadas.filter((l) => l.startsWith("guardar") || l === "darDeBaja")).toEqual([]);
+  });
+});
+
+describe("publicar — catálogo de bancos fijo con la fuente de páginas (FR-013)", () => {
+  it("con bancos = null no lee ni escribe el catálogo", async () => {
+    const base = baseFalsa();
+    const r = await publicar(cosecha([promocion()], { bancos: null }), base.cliente, APLICAR);
+    expect(r.resumen.bancos).toEqual({ insertar: 0, actualizar: 0 });
+    expect(base.llamadas).not.toContain("guardarBancos");
   });
 });
 

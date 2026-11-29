@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ALIAS_BANCOS } from "./bancos-alias.ts";
+import { ALIAS_BANCOS, ALIAS_DE_LA_PAGINA } from "./bancos-alias.ts";
 import { contrastar, indexarCatalogo, resolverBanco } from "./bancos.ts";
 import type { BancoCatalogo } from "./tipos.ts";
 
@@ -116,6 +116,37 @@ describe("contra el catálogo real de MODO (docs/product/data/modo-bancos-raw.js
     for (const [alias, destino] of Object.entries(ALIAS_BANCOS)) {
       const banco = resolverBanco(alias, real.bancos);
       expect(banco, `el alias "${alias}" → "${destino}" no resuelve`).not.toBeNull();
+    }
+  });
+
+  it("resuelve los ítems de «Entidades Adheridas» del relevamiento del 2026-11-28 (spec 017, T017)", () => {
+    const esperados: Record<string, string> = {
+      "Banco Nación": "Banco Nación",
+      "Banco Ciudad": "Ciudad",
+      "Banco Bancor": "BANCOR",
+      "Banco BBVA": "BBVA",
+      "Banco Galicia": "Galicia",
+      "Banco ICBC": "ICBC",
+      "Banco Santander": "Santander",
+      "Banco Supervielle": "Supervielle",
+      "Banco Patagonia": "Patagonia",
+      "Banco Montemar": "Montemar",
+      "Banco de Corrientes": "Banco Corrientes",
+      "Banco Provincia del Neuquén S.A. (BPN)": "BPN",
+      "Banco de Santiago del Estero": "Banco Santiago",
+      "Billetera Buepp": "Buepp",
+      "Billetera YOY": "YOY",
+      "Banco Entre Ríos": "Banco Entre Rios",
+      "Banco del Chubut": "Banco del Chubut",
+    };
+    for (const [item, nombre] of Object.entries(esperados)) {
+      expect(resolverBanco(item, real.bancos, ALIAS_DE_LA_PAGINA)?.name, item).toBe(nombre);
+    }
+  });
+
+  it("los ítems con una condición entre paréntesis o pegados siguen sin resolver", () => {
+    for (const item of ["Banco Galicia (Visa y Mastercard)", "Banco Comafi (Sólo Visa)", "Banco Columbia (Sólo en app bancaria)", "Banco HipotecarioBanco Montemar", "Para pagos con QR:"]) {
+      expect(resolverBanco(item, real.bancos, ALIAS_DE_LA_PAGINA), item).toBeNull();
     }
   });
 

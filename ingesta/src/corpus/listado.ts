@@ -86,7 +86,7 @@ const sumar = (cuenta: Record<string, number>, clave: string): void => {
 };
 
 /** Las cadenas vigiladas que nombra el comercio de la tarjeta («Carrefour Hiper, Market y Express» → Carrefour). */
-function cadenasDe(comercio: string | null): string[] {
+export function cadenasDe(comercio: string | null): string[] {
   if (comercio === null) return [];
   const palabras = ` ${normalizar(comercio).replace(/[^a-z0-9]+/g, " ")} `;
   return CADENAS_VIGILADAS.filter((cadena) => palabras.includes(` ${normalizar(cadena)} `));

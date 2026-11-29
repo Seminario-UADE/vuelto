@@ -105,6 +105,12 @@ acceso para `anon` ni `authenticated` y con `grant all` a `service_role` (igual 
 que la comparación nombre por nombre sea determinística (crítica I1). Las promos organizadas por un
 banco son una minoría y la regla doble (etiqueta + letra chica) evita falsos positivos.
 
+**Relevamiento (T014, 2026-11-28)**: «Play Digital S.A.» aparece también en la letra chica de las
+promos de los bancos («MODO es propiedad de Play Digital…», 518 de 1.103 páginas), así que lo que
+distingue los dos casos es la sección de entidades, no esa frase. La sección apareció en 104 páginas:
+`7. Entidades Adheridas` (95, cerrada por `8. Suspensión, Modificaciones, Cancelación.`) y
+`Entidades Adheridas` sin número (9, cerrada por `Suspensión, Modificaciones, Cancelación.`).
+
 **Riesgo abierto**: el nombre del título de la sección puede variar ("Entidades Participantes",
 "Bancos adheridos"). La tarea de relevamiento (T-relevar) lista las variantes reales antes de fijar
 el patrón. Una variante desconocida da `banco_no_determinado`, nunca un banco inventado.
@@ -125,8 +131,9 @@ construir la tabla, y el modo comparación mide si la tabla la reproduce.
 ## R7. Porcentaje, tope y tope por banco (FR-015, FR-016)
 
 **Decisión**:
-- Porcentaje: `card.content.row[*].text` con `^(\d{1,2})% de reintegro$` (sin distinguir mayúsculas
-  ni acentos). Exactamente una coincidencia. Si alguna etiqueta es un número, tiene que ser el mismo.
+- Porcentaje: `card.content.row[*].text` con `^(\d{1,2})% de reintegro$`, o con cuotas al final
+  (`20% de reintegro y 3 cuotas`, `20% y hasta 6 cuotas sin interés`, `20% de reintegro y 2 a 3 CSI`),
+  sin distinguir mayúsculas ni acentos. Las cuotas no se modelan. Exactamente una coincidencia. Si alguna etiqueta es un número, tiene que ser el mismo.
 - Tope estructurado (tabla de equivalencias en [contracts/pagina-promo.md](contracts/pagina-promo.md)):
   `cap_amount_period` + `cap_period` (`month` → mensual, `week` → semanal, `day` y `promo` →
   descarte, como hoy), `cap_transaction` → por compra, los dos a la vez → descarte. `cap_type =
@@ -136,6 +143,9 @@ construir la tabla, y el modo comparación mide si la tabla la reproduce.
   entrada identifica un banco del catálogo; (b) en la letra chica, líneas de la forma `<banco>:
   tope … $<monto> … por <mes|semana>` o una tabla banco-monto. El patrón exacto se fija con la
   evidencia de la tarea de relevamiento (en la muestra no apareció ningún caso).
+  **Relevamiento (T014)**: `offer_caps` vino vacío en las 1.115 páginas, así que su forma no se
+  conoce: uno no vacío da `formato_desconocido` hasta que aparezca y se pueda mapear sin suponer
+  (T021 lo prueba así). Se implementó el caso (b) con la forma `<banco>: tope … $X … por mes|semana`.
 - Si los datos estructurados y la letra chica se contradicen (Petrelli), mandan los estructurados y
   se agrega un aviso con los dos fragmentos.
 
@@ -152,8 +162,9 @@ cambiar la regla del `fuente_id`.
 
 ## R9. Capturas crudas (FR-021)
 
-**Decisión**: el contenido de la captura es `jsonCanonico({ promocion, tarjeta, etiquetas,
-letraChica })`, con la letra chica en texto plano (R1, paso 4). El campo `origen` es la URL de la
+**Decisión**: el contenido de la captura es la `PaginaPromo` extraída en JSON canónico
+(`promocion`, `disparo`, `topesPorOferta`, `tarjeta`, `etiquetas`, `letraChica`), con la letra chica
+en texto plano (R1, paso 4). `disparo` va porque de ahí salen redes, mínimo y tope (T023). El campo `origen` es la URL de la
 página. Las imágenes, los colores y el resto del HTML no se guardan.
 
 **Rationale**: con el HTML entero, cada pedido sería una captura nueva (crítica I9).
