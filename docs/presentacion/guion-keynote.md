@@ -23,10 +23,10 @@ segundo. Lo que está entre corchetes es una indicación, no se dice.
 | 1 · Storytelling | Joaquín | 2–5 | 0:50 | 0:50 |
 | 2 · Producto y valor | Joaquín | 6–8 | 1:00 | 1:50 |
 | 3 · Experiencia UX/UI | Jesús | 9–11 | 1:00 | 2:50 |
-| 4 · Demo del MVP | Jesús | 12 | 1:40 | 4:30 |
-| 5 · Arquitectura | Agustín | 13–14 | 1:20 | 5:50 |
-| 6 · Inteligencia artificial | Santiago | 15–16 | 1:10 | 7:00 |
-| 7 · Cierre bilingüe | Santiago | 17–18 | 1:00 | 8:00 |
+| 4 · Demo del MVP | Jesús | 12–17 | 1:40 | 4:30 |
+| 5 · Arquitectura | Agustín | 18–19 | 1:20 | 5:50 |
+| 6 · Inteligencia artificial | Santiago | 20–21 | 1:10 | 7:00 |
+| 7 · Cierre bilingüe | Santiago | 22–23 | 1:00 | 8:00 |
 
 Con `T` el cronómetro arranca: la cuenta de cada parte se pone ámbar en los últimos 10 s y roja
 si nos pasamos. Medido a un ritmo normal (unas 145 palabras por minuto), todas las partes
@@ -106,25 +106,62 @@ fin de mes. Ahora, la app funcionando.
 
 ## 4 · Demo del MVP — Jesús (1:40)
 
-**Slide 12 · Demo** → [`Espacio` para dar play. El video no tiene sonido: se narra en vivo.
-Abajo a la izquierda corre la cuenta de 100 s.]
+La demo no es un video: son capturas reales de la app (web, contra la base alojada, 29/11/2026)
+que se pasan con `→`. Cada `→` muestra primero **el toque** (un círculo sobre el botón, que
+también late mientras esperamos) y después la pantalla que sigue. Vamos al ritmo de lo que se
+dice, sin apurarnos. Son tres momentos, cada uno con una slide de portada.
 
-> **[PENDIENTE: ajustar los segundos a la grabación real.]** El recorrido de abajo es el que
-> conviene grabar. Grabarla contra la base alojada, para que el ticket lo lea Groq de verdad; si
-> en la grabación el ticket se carga a mano, no decir «lo leyó».
+**Slide 12 · Portada «01 · Simular la compra»** (0:05) →
 
-| Video | Se dice |
-|---|---|
-| 0:00–0:12 | Esta es la app real, con las promociones que nuestra ingesta baja todos los días. Arranco sin cuenta: elijo mis tarjetas. |
-| 0:12–0:28 | Es martes y estoy en Natural Life. Elijo el comercio y pongo $40.000. |
-| 0:28–0:50 | Acá está lo interesante. Hay una promo del 25%, pero a su tope le queda poco: ya la usé este mes. Entonces Vuelto me recomienda la del 20%, que me devuelve más. Esto no lo hace ninguna lista de promos, y se calcula en el celular, sin red. |
-| 0:50–1:04 | Toco «voy a pagar». La compra queda pendiente: no cuenta en el tope hasta que la confirme. |
-| 1:04–1:26 | Saco la foto del ticket. La foto no se guarda: se lee y se descarta. La app me muestra lo que leyó —comercio, monto y medio— y yo lo confirmo. |
-| 1:26–1:40 | Y el tope se actualiza: cuánto me queda, estimado, y en qué compras se basa. Le paso a Agustín, que les cuenta cómo funciona por dentro. |
+Esta es la app real, con las promociones que nuestra ingesta baja todos los días. Son tres
+momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.
+
+**Slide 13 · Simular la compra**, 6 pasos (0:35)
+
+1. Estoy en el inicio. Este mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago». →
+2. Busco el comercio… →
+3. …estoy en Osaka. →
+4. Pongo lo que voy a pagar: $40.000. →
+5. Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000. →
+6. ¿Por qué no el 30%, que es más? Porque a esa promo le quedan unos $3.000 de tope: ya la usé
+   este mes. Ninguna lista de promos te dice esto. Y se calcula en el celular, sin red. →
+
+**Slide 14 · Portada «02 · Guardar la compra»** (0:05) →
+
+Segundo momento: ya pagué, y la guardo.
+
+**Slide 15 · Guardar la compra**, 4 pasos (0:25)
+
+1. Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la
+   confirme. Puedo escanear el ticket o cargarla. →
+2. Reviso lo que se guarda: comercio, monto, fecha y medio. Si escaneo el ticket, estos datos los
+   llena la lectura, y la foto no se guarda. Guardo. →
+3. Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000.
+   Siempre con «≈» y según cuántas compras. →
+4. Y cada tope muestra en qué compras se basa: este, según una compra de noviembre. →
+
+**Slide 16 · Portada «03 · Pagar entre varios»** (0:05) →
+
+Último momento: pagamos entre varios.
+
+**Slide 17 · Pagar entre varios**, 4 pasos (0:25)
+
+1. Vuelto también decide en grupo. Lucía es mi contacto: solo ve mi nombre y qué medio me
+   conviene, nunca mis compras. →
+2. A alguien nuevo lo invito con un QR o un link. →
+3. Armamos la compra: $40.000, entre los dos. →
+4. Y Vuelto mira los topes de los dos y dice quién conviene que pague: yo, con unos $8.000 de
+   reintegro, y cada uno pone su parte. Le paso a Agustín, que les cuenta cómo funciona por dentro. →
+
+> **Sobre las capturas.** Las de las partes 1 y 2 son del 29/11 con la cuenta de prueba: una
+> compra previa en Osaka ($90.000 con Macro) deja casi sin tope al 30%. Las del grupo son del
+> 17/11, con la función del grupo corriendo en local: `recomendar-grupo` todavía **no está
+> desplegada en la base alojada** (responde 404), así que en vivo, contra la alojada, el grupo
+> falla. Si el jurado pide verlo en el celular, mostrar las partes 1 y 2.
 
 ## 5 · Arquitectura — Agustín (1:20)
 
-**Slide 13 · Arquitectura**, paso 1 (0:20) →
+**Slide 18 · Arquitectura**, paso 1 (0:20) →
 
 Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos
 los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube
@@ -143,7 +180,7 @@ La foto del ticket va a una Edge Function que la lee con Groq. Lee, no decide.
 
 Y el gasto en grupo es otra Edge Function, con el mismo motor.
 
-**Slide 14 · Tres decisiones** (0:25) →
+**Slide 19 · Tres decisiones** (0:25) →
 
 Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin dependencias, y
 probado con tests. La recomendación y los topes se calculan en el momento, a partir del estado de
@@ -153,7 +190,7 @@ viajan al celular.
 
 ## 6 · Inteligencia artificial — Santiago (1:10)
 
-**Slide 15 · IA en el producto** (0:40) →
+**Slide 20 · IA en el producto** (0:40) →
 
 Gracias, Agustín. La inteligencia artificial tiene un lugar acotado en el producto: leer el
 ticket. Usamos Groq, con el modelo qwen3.8-27b, y la respuesta está atada a un esquema: monto,
@@ -164,7 +201,7 @@ razón social en vez del nombre del local, y una vez dejó ver el nombre de un m
 instrucción. El
 usuario siempre confirma, y la IA nunca decide con qué pagar.
 
-**Slide 16 · IA para desarrollar** (0:30) →
+**Slide 21 · IA para desarrollar** (0:30) →
 
 Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creemos a la IA: hay
 1804 tests y 7 chequeos automáticos antes de cada cambio, y cada pull request lo revisa una
@@ -173,7 +210,7 @@ arquitectura los decide el equipo, por escrito.
 
 ## 7 · Cierre bilingüe — Santiago (1:00)
 
-**Slide 17 · Cierre en español** (0:30) →
+**Slide 22 · Cierre en español** (0:30) →
 
 Hoy Vuelto es un MVP que funciona. Validamos el problema: el 98% lo vivió. La app baja más de
 3000 promociones reales todos los días, sin que nadie las cargue. Aprendimos que el tope es lo
@@ -181,7 +218,7 @@ que nadie ve, y que un estimado con su base vale más que una cifra exacta falsa
 probarlo con más usuarios, leer la letra chica con IA y sumar bancos y billeteras.
 Pero esto recién empieza…
 
-**Slide 18 · Closing in English** (0:30) → [más despacio que en español]
+**Slide 23 · Closing in English** (0:30) → [más despacio que en español]
 
 Every purchase has a right way to pay. Vuelto finds it first — before you pay.
 Today, we have a working MVP for shoppers in Argentina. Tomorrow, we want every bank, every
@@ -241,9 +278,8 @@ Respuestas cortas: una frase, el dato y listo. Si no sabemos algo, se dice.
 
 ## Antes de entrar
 
-- [ ] Comercial nuevo (≤ 40 s) cargado en la slide 1.
-- [ ] `entrega/Startup_DemoMVP.mp4` en su lugar: la slide 12 tiene que mostrar el video, no el
-      aviso de «Falta la grabación».
+- [ ] Comercial (≤ 40 s) cargado en la slide 1.
+- [ ] Ensayar la demo (slides 12 a 17) con el clicker: un `→` por toque, sin apurar.
 - [ ] Probar el audio del comercial en el proyector.
 - [ ] Notebook con dos pantallas: el deck en el proyector (`F`) y la vista de presentador (`P`)
       en la notebook. Probarlo una vez antes: las dos ventanas tienen que moverse juntas.
