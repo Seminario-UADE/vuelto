@@ -34,11 +34,12 @@ import { esObjeto, jsonCanonico } from "./crudo.ts";
 import { slugBase } from "./ids.ts";
 import { listarCandidatas } from "./listado.ts";
 import type { ResumenListado } from "./listado.ts";
+import { CADENAS_VIGILADAS, cadenasDe } from "./listado.ts";
 import { intentarMapear } from "./mapear.ts";
 import { crearClienteMODO, urlDetalle } from "./modo.ts";
 import type { ClienteMODO } from "./modo.ts";
 import { crearClientePaginas, urlDePagina } from "./paginas-modo.ts";
-import type { ClientePaginas } from "./paginas-modo.ts";
+import type { ClientePaginas, PedidosPorSuperficie } from "./paginas-modo.ts";
 import { SIN_ESCRIBIR, comprobarAcceso, crearClienteSupabase, leerEntorno, publicar } from "./publicar.ts";
 import type { ClienteBase, Cosecha, ResultadoPublicacion, ResumenPublicacion } from "./publicar.ts";
 import type { FilaPromocion } from "./filas.ts";
@@ -293,6 +294,16 @@ export interface ResumenCosechaPaginas {
   pedidosPorMotivo: Record<MotivoDePedido, number> | null;
   /** Slugs que dieron inexistente por segunda corrida seguida: sus filas se dan de baja (FR-022). */
   inexistentesDadosDeBaja: string[];
+  /** Pedidos a MODO por superficie, con los reintentos aparte (FR-023, SC-005). */
+  pedidosPorSuperficie: PedidosPorSuperficie;
+  /** Control de las cadenas grandes por `comercio` (FR-023). */
+  cadenas: Record<string, ControlDeCadenaPaginas>;
+}
+
+/** Una cadena vigilada en la corrida de páginas: filas activas en la base y filas que daría la corrida. */
+export interface ControlDeCadenaPaginas {
+  activasEnBase: number;
+  publicables: number;
 }
 
 export interface OpcionesCosechaPaginas {
@@ -345,6 +356,18 @@ export async function cosecharPaginas(
   const catalogo: BancoCatalogo[] = (await base.leerBancos()).map((b) => ({ id: b.id, name: b.nombre }));
   const idsDeBancos = new Set(catalogo.map((b) => b.id));
   const registro = await base.leerPaginas();
+  const filasDeLaBase = await base.leerPromociones();
+  const activas = slugsActivos(filasDeLaBase);
+  // Una página que dejó de traer su promo es un cambio de formato, no una URL que nunca fue promo,
+  // si la promo está activa en la base o el registro la tiene vigente o por empezar (US4). También
+  // si quedó «no se pudo leer» después de haber traído una promo (`fin_de_vigencia` solo se guarda
+  // con una lectura buena): si no, el aviso duraría una sola corrida.
+  const conPromoConocida = new Set([
+    ...activas,
+    ...registro
+      .filter((f) => f.resultado === "vigente" || f.resultado === "por_empezar" || (f.resultado === "no_se_pudo_leer" && f.fin_de_vigencia !== null))
+      .map((f) => f.slug),
+  ]);
   const avisosDelDescubrimiento: string[] = [];
   let sitemap: string[] | null = null;
   let pedidosPorMotivo: Record<MotivoDePedido, number> | null = null;
@@ -352,7 +375,6 @@ export async function cosecharPaginas(
   if (listaDeSlugs !== null) {
     slugs = listaDeSlugs;
   } else {
-    const activas = slugsActivos(await base.leerPromociones());
     const bajarSlugs = async (url: string): Promise<{ slugs: string[]; completo: boolean } | null> => {
       const bajado = await bajarSitemap(cliente, url);
       if (!bajado.ok) {
@@ -378,7 +400,10 @@ export async function cosecharPaginas(
   const descartes: Descarte[] = [];
   const motivoPorSlug = new Map<string, string>();
   const lecturas: LecturaDePagina[] = [];
-  const resumen: Omit<ResumenCosechaPaginas, "paginas" | "resultados" | "publicables" | "descartes" | "detalleDescartes"> = {
+  const resumen: Omit<
+    ResumenCosechaPaginas,
+    "paginas" | "resultados" | "publicables" | "descartes" | "detalleDescartes" | "pedidosPorSuperficie" | "cadenas"
+  > = {
     prohibidasPorRobots: [],
     lecturaFallida: [],
     formatoDesconocido: [],
@@ -389,11 +414,27 @@ export async function cosecharPaginas(
     inexistentesDadosDeBaja: [],
   };
   const vistos = new Set<string>();
+  /** Una promo que MODO ya no muestra como la conocemos: no se toca y la corrida falla (US4). */
+  const marcarFormatoDesconocido = (slug: string, ruta: string, detalle: string): void => {
+    slugsSinDatos.add(slug);
+    motivoPorSlug.set(slug, "formato_desconocido");
+    resumen.formatoDesconocido.push({ slug, ruta });
+    descartes.push({ slug, motivo: "formato_desconocido", detalle });
+  };
 
   for (const slug of slugs) {
     const prohibida = !reglas.permitido(`/promos/${slug}`);
     if (prohibida) resumen.prohibidasPorRobots.push(slug);
-    const lectura = await cliente.pagina(slug);
+    let lectura = await cliente.pagina(slug);
+    if (lectura.resultado === "no_es_promo" && conPromoConocida.has(slug)) {
+      // contracts/pagina-promo.md: 200 sin objeto de promo en un slug activo es formato desconocido.
+      // Queda «no se pudo leer»: se revisa mañana, no se da de baja y la corrida falla.
+      const error = `La página ya no trae la promo: ${lectura.error ?? "sin detalle"}`;
+      lectura = { ...lectura, resultado: "no_se_pudo_leer", error };
+      marcarFormatoDesconocido(slug, "página sin objeto de promo", error);
+      lecturas.push(lectura);
+      continue;
+    }
     lecturas.push(lectura);
     if (lectura.resultado === "terminada") {
       motivoPorSlug.set(slug, "terminada");
@@ -410,10 +451,7 @@ export async function cosecharPaginas(
     cosecha.capturas.push({ origen, contenido: jsonCanonico(lectura.pagina) });
     const intento = intentarMapearPagina(lectura.pagina, opcionesMapeo);
     if (!intento.ok) {
-      slugsSinDatos.add(slug);
-      motivoPorSlug.set(slug, "formato_desconocido");
-      resumen.formatoDesconocido.push({ slug, ruta: intento.ruta });
-      descartes.push({ slug, motivo: "formato_desconocido", detalle: intento.ruta });
+      marcarFormatoDesconocido(slug, intento.ruta, intento.ruta);
       continue;
     }
     const r = intento.resultado;
@@ -461,8 +499,81 @@ export async function cosecharPaginas(
       publicables: cosecha.publicables.length,
       descartes: contarPorMotivo(descartes),
       detalleDescartes: descartes,
+      pedidosPorSuperficie: cliente.pedidos(),
+      cadenas: controlDeCadenas(filasDeLaBase, cosecha),
     },
   };
+}
+
+/** Por cada cadena vigilada, cuántas filas activas tiene en la base y cuántas daría la corrida (FR-023). */
+export function controlDeCadenas(
+  filas: readonly FilaPromocion[],
+  cosecha: Pick<Cosecha, "publicables">,
+): Record<string, ControlDeCadenaPaginas> {
+  const cuenta = Object.fromEntries(CADENAS_VIGILADAS.map((c) => [c, { activasEnBase: 0, publicables: 0 }]));
+  for (const f of filas) if (f.dada_de_baja_en === null) for (const c of cadenasDe(f.comercio)) cuenta[c]!.activasEnBase++;
+  for (const { promocion } of cosecha.publicables) for (const c of cadenasDe(promocion.comercio)) cuenta[c]!.publicables++;
+  return cuenta;
+}
+
+/** Hasta `n` claves de una cuenta, de la más a la menos frecuente, y cuántas quedaron afuera. */
+function masFrecuentes(cuenta: Readonly<Record<string, number>>, n: number): string {
+  const ordenadas = Object.entries(cuenta).sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
+  if (ordenadas.length === 0) return "ninguno";
+  const resto = ordenadas.length - n;
+  return ordenadas.slice(0, n).map(([clave, veces]) => `${clave} (${veces})`).join(", ") + (resto > 0 ? ` y ${resto} más` : "");
+}
+
+/** Cuántos avisos se listan en el resumen; el resto queda en el registro de la corrida. */
+const AVISOS_EN_EL_RESUMEN = 20;
+
+/**
+ * El resumen de la corrida de páginas en Markdown, para la página del job en GitHub Actions
+ * (FR-023). `publicacion` es `null` en modo comparación, que no publica.
+ */
+export function resumenParaActionsPaginas(
+  resumen: ResumenCosechaPaginas,
+  publicacion: Pick<ResultadoPublicacion, "ok" | "motivo" | "resumen" | "retenidosPorCompras" | "aplicado"> | null,
+  comparacion: ReporteComparacion | null,
+): string {
+  const motivos = motivosDeFallaPaginas(resumen, publicacion, comparacion);
+  const superficies = resumen.pedidosPorSuperficie;
+  const porMotivo = resumen.pedidosPorMotivo;
+  const promos = publicacion?.resumen.promociones ?? null;
+  const modo = publicacion === null ? "comparación, no escribe" : publicacion.aplicado ? "escribe" : "prueba, no escribe";
+  const avisos = resumen.avisos.slice(0, AVISOS_EN_EL_RESUMEN);
+  return [
+    `## Ingesta de promociones (páginas públicas, ${modo}): ${motivos.length === 0 ? "salió bien" : "FALLÓ"}`,
+    ...(motivos.length === 0 ? [] : ["", ...motivos.map((m) => `- ${m}`)]),
+    "",
+    "| Superficie | Pedidos | Reintentos |",
+    "|---|---|---|",
+    ...(["robots", "sitemaps", "paginas"] as const).map((k) => `| ${k} | ${superficies[k].pedidos} | ${superficies[k].reintentos} |`),
+    "",
+    porMotivo === null
+      ? `- Páginas pedidas: ${resumen.paginas} (lista de slugs fija, sin descubrimiento)`
+      : `- Páginas pedidas: ${resumen.paginas} · activas ${porMotivo.activa}, revisadas ${porMotivo.revision}, nuevas ${porMotivo.nueva}, destacadas ${porMotivo.destacada}, del barrido ${porMotivo.barrido}`,
+    `- Resultado de las lecturas: ${lineasDe(resumen.resultados)}`,
+    `- Prohibidas por robots.txt: ${resumen.prohibidasPorRobots.length}`,
+    `- Filas publicables: ${resumen.publicables}`,
+    promos === null
+      ? "- Promociones: no se publica en modo comparación"
+      : `- Promociones: ${promos.insertar} nuevas, ${promos.actualizar} cambiadas, ${promos.reactivar} reactivadas, ${promos.darDeBaja} bajas, ${promos.sinCambios} sin cambios`,
+    `- Bajas por inexistencia (segunda corrida seguida): ${resumen.inexistentesDadosDeBaja.length === 0 ? "ninguna" : resumen.inexistentesDadosDeBaja.join(", ")}`,
+    `- Descartadas al mapear: ${lineasDe(resumen.descartes)}`,
+    `- Nombres de banco sin resolver: ${masFrecuentes(resumen.bancosSinResolver, 10)}`,
+    `- Etiquetas sin resolver: ${masFrecuentes(resumen.etiquetasSinResolver, 10)}`,
+    "",
+    `### Avisos (${resumen.avisos.length})`,
+    "",
+    ...(avisos.length === 0 ? ["Ninguno."] : avisos.map((a) => `- ${a}`)),
+    ...(resumen.avisos.length > avisos.length ? [`- … y ${resumen.avisos.length - avisos.length} más en el registro de la corrida`] : []),
+    "",
+    "| Cadena | Filas activas en la base | Filas de la corrida |",
+    "|---|---|---|",
+    ...Object.entries(resumen.cadenas).map(([cadena, c]) => `| ${cadena} | ${c.activasEnBase} | ${c.publicables} |`),
+    "",
+  ].join("\n");
 }
 
 /** Por qué la corrida de páginas sale con código 1, una línea por motivo. Vacía si salió bien. */
@@ -530,7 +641,10 @@ async function mainPaginas({ pausaMs, aplicar, comparar, barrido }: OpcionesDeLa
     const reporte = compararConLaBase(await clienteBase.leerPromociones(), filasDeLaCosecha(cosecha), (slug) => motivoPorSlug.get(slug) ?? null);
     console.log(JSON.stringify({ cosecha: sinDetalle, comparacion: reporte }, null, 2));
     const motivos = motivosDeFallaPaginas(resumen, null, reporte);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reporteAMarkdown(reporte));
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumenParaActionsPaginas(resumen, null, reporte));
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, reporteAMarkdown(reporte));
+    }
     avisarFallas(motivos);
     console.log("No se escribió nada.");
     process.exitCode = motivos.length === 0 ? 0 : 1;
@@ -540,6 +654,7 @@ async function mainPaginas({ pausaMs, aplicar, comparar, barrido }: OpcionesDeLa
   const publicacion = await publicar(cosecha, clienteBase, { aplicar, ahora: () => new Date().toISOString() });
   console.log(JSON.stringify({ cosecha: sinDetalle, publicacion }, null, 2));
   const motivos = motivosDeFallaPaginas(resumen, publicacion, null);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumenParaActionsPaginas(resumen, publicacion, null));
   avisarFallas(motivos);
   if (!publicacion.aplicado) console.log("No se escribió nada.");
   process.exitCode = motivos.length === 0 ? 0 : 1;
