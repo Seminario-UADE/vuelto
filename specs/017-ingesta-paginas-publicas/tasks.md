@@ -93,10 +93,10 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 **Independent Test**: con un registro y un sitemap de prueba, la corrida pide exactamente lo de FR-007 y respeta la cota de SC-005.
 
-- [ ] T029 [P] [US3] Pruebas de `C/sitemap.test.ts`: con la fixture se quedan solo las URLs `https://www.modo.com.ar/promos/<slug>` con `SLUG_SEGURO`, en orden; un `<sitemapindex>` se sigue; un XML inválido devuelve error sin lanzar
-- [ ] T030 [US3] Implementar `C/sitemap.ts` (R3)
-- [ ] T031 [P] [US3] Pruebas de `C/descubrir.test.ts`: (a) a (e) de FR-007 sin repetidos; registro vacío o `--comparar` → el sitemap entra como `vista_sin_leer` y no cuenta como nuevo; barrido de N páginas, primero nunca leídas por `orden_en_sitemap` y después por `ultima_lectura_en` ascendente; transiciones de [data-model.md](data-model.md) (`inexistente` con 1 se pide al día siguiente, con 2 se da de baja y pasa al barrido; `no_es_promo` al final de la cola); un sitemap caído deja aviso y sigue con las conocidas
-- [ ] T032 [US3] Implementar `C/descubrir.ts`: `paginasAPedir(registro, sitemap, destacadas, activas, barrido)` y `actualizarRegistro(registro, lecturas, hoy)`, funciones puras
+- [X] T029 [P] [US3] Pruebas de `C/sitemap.test.ts`: con la fixture se quedan solo las URLs `https://www.modo.com.ar/promos/<slug>` con `SLUG_SEGURO`, en orden; un `<sitemapindex>` se sigue; un XML inválido devuelve error sin lanzar
+- [X] T030 [US3] Implementar `C/sitemap.ts` (R3)
+- [X] T031 [P] [US3] Pruebas de `C/descubrir.test.ts`: (a) a (e) de FR-007 sin repetidos; registro vacío o `--comparar` → el sitemap entra como `vista_sin_leer` y no cuenta como nuevo; barrido de N páginas, primero nunca leídas por `orden_en_sitemap` y después por `ultima_lectura_en` ascendente; transiciones de [data-model.md](data-model.md) (`inexistente` con 1 se pide al día siguiente, con 2 se da de baja y pasa al barrido; `no_es_promo` al final de la cola); un sitemap caído deja aviso y sigue con las conocidas
+- [X] T032 [US3] Implementar `C/descubrir.ts`: `paginasAPedir(registro, sitemap, destacadas, activas, barrido)` y `actualizarRegistro(registro, lecturas, hoy)`, funciones puras
 - [ ] T033 [US3] Conectar el registro en `C/publicar.ts` (`leerPaginas`, `guardarPaginas` por lotes; no se escribe en modo prueba ni con `--comparar`) y en `cosecharPaginas`. Sumar `--barrido` (≥ 0, por defecto 200) a `opcionesDeArgumentos` con su prueba
 - [ ] T034 [US3] La baja por inexistencia en `C/publicar.ts` pide `inexistente_seguidas >= 2` (FR-022), con su prueba en `C/publicar.test.ts`
 

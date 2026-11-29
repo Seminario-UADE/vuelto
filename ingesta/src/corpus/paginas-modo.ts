@@ -34,6 +34,14 @@ const MAX_REDIRECCIONES_ROBOTS = 5;
 
 export const urlDePagina = (slug: string): string => `${ORIGEN}/promos/${slug}`;
 
+/**
+ * MODO respondió 403: nos está bloqueando y la corrida se frena (FR-004). Es su propia clase para que
+ * quien atrapa los demás errores (un sitemap caído deja solo un aviso) no se lo trague.
+ */
+export class BloqueoDeMODO extends Error {
+  override name = "BloqueoDeMODO";
+}
+
 export interface OpcionesPaginas {
   fetch: typeof fetch;
   /** Pausa entre pedidos, en ms. Mínimo 1000. */
@@ -139,7 +147,7 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
         continue;
       }
       if (respuesta.status === 403 && frenarCon403) {
-        throw new Error(`MODO respondió 403 en ${url}: nos está bloqueando, la corrida se frena sin escribir`);
+        throw new BloqueoDeMODO(`MODO respondió 403 en ${url}: nos está bloqueando, la corrida se frena sin escribir`);
       }
       return { estado: respuesta.status, texto, ubicacion: respuesta.headers.get("Location") };
     }
