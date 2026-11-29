@@ -57,6 +57,12 @@ export interface OpcionesPaginas {
   timeoutMs?: number;
 }
 
+/** Por dónde se le pidió algo a MODO (FR-023). */
+export type Superficie = "robots" | "sitemaps" | "paginas";
+
+/** Cuántos pedidos se hicieron por superficie: el primer intento de cada uno, y los reintentos aparte (SC-005). */
+export type PedidosPorSuperficie = Record<Superficie, { pedidos: number; reintentos: number }>;
+
 export interface ClientePaginas {
   /** Pide `robots.txt` y guarda sus reglas para los pedidos que siguen. 4xx = todo permitido; 5xx o red = todo prohibido. */
   robots(): Promise<ReglasRobots>;
@@ -64,6 +70,8 @@ export interface ClientePaginas {
   sitemap(url: string): Promise<string>;
   /** La página de una promo, ya clasificada. Solo lanza ante un 403 (la corrida tiene que frenar). */
   pagina(slug: string): Promise<LecturaDePagina>;
+  /** Lo que se pidió hasta ahora, por superficie (una copia). */
+  pedidos(): PedidosPorSuperficie;
 }
 
 /** Un pedido terminado: la respuesta de MODO, o por qué no la hubo tras los reintentos. */
@@ -108,6 +116,11 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
   const timeoutMs = opciones.timeoutMs ?? TIMEOUT_POR_DEFECTO_MS;
   let reglas: ReglasRobots | null = null;
   let hizoPedidos = false;
+  const cuenta: PedidosPorSuperficie = {
+    robots: { pedidos: 0, reintentos: 0 },
+    sitemaps: { pedidos: 0, reintentos: 0 },
+    paginas: { pedidos: 0, reintentos: 0 },
+  };
 
   /** La ruta de una URL de MODO, o un error si no se puede pedir (otro sitio, `/api/`, prohibida). */
   function rutaPedible(url: string): { ruta: string } | { error: string } {
@@ -123,13 +136,14 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
   }
 
   /** Un pedido con la pausa y los reintentos de siempre. No sigue redirecciones. */
-  async function pedir(url: string, tiempoMaximo: number, frenarCon403 = true): Promise<Respuesta> {
+  async function pedir(url: string, superficie: Superficie, tiempoMaximo: number, frenarCon403 = true): Promise<Respuesta> {
     let fallas = 0;
     let fallas429 = 0;
     let espera = opciones.pausaMs;
-    for (;;) {
+    for (let intento = 0; ; intento++) {
       if (hizoPedidos) await opciones.esperar(espera);
       hizoPedidos = true;
+      cuenta[superficie][intento === 0 ? "pedidos" : "reintentos"]++;
       espera = opciones.pausaMs;
       let respuesta: Response;
       let texto: string;
@@ -165,13 +179,17 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
   const sinLeer = (slug: string, error: string): LecturaDePagina => ({ slug, resultado: "no_se_pudo_leer", pagina: null, error });
 
   return {
+    pedidos() {
+      return structuredClone(cuenta);
+    },
+
     async robots() {
       // RFC 9309 §2.3.1: un 4xx (también un 403) es «no hay robots.txt» y permite todo (FR-002); las
       // redirecciones se siguen hasta 5 veces, solo dentro de www.modo.com.ar. Más que eso, o fuera
       // del sitio, cuenta como no disponible (como un 4xx).
       let url = `${ORIGEN}/robots.txt`;
       for (let redirecciones = 0; ; redirecciones++) {
-        const r = await pedir(url, timeoutMs, false);
+        const r = await pedir(url, "robots", timeoutMs, false);
         if (r.estado === null) {
           reglas = robotsDeRespuesta(0, "", AGENTE);
           return reglas;
@@ -193,7 +211,7 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
     async sitemap(url) {
       const pedible = rutaPedible(url);
       if ("error" in pedible) throw new Error(`No se pide el sitemap: ${pedible.error}`);
-      const r = await pedir(url, TIMEOUT_SITEMAP_MS);
+      const r = await pedir(url, "sitemaps", TIMEOUT_SITEMAP_MS);
       if (r.estado === null) throw new Error(r.error);
       if (r.estado !== 200) throw new Error(`MODO respondió ${r.estado} en ${url}`);
       return r.texto;
@@ -205,7 +223,7 @@ export function crearClientePaginas(opciones: OpcionesPaginas): ClientePaginas {
       for (let redirecciones = 0; ; redirecciones++) {
         const pedible = rutaPedible(url);
         if ("error" in pedible) return sinLeer(slug, pedible.error);
-        const r = await pedir(url, timeoutMs);
+        const r = await pedir(url, "paginas", timeoutMs);
         if (r.estado === null) return sinLeer(slug, r.error);
         if (r.estado === 404 || r.estado === 410) return { slug, resultado: "inexistente", pagina: null, error: `MODO respondió ${r.estado}` };
         if (r.estado >= 300 && r.estado < 400) {

@@ -3768,6 +3768,36 @@ sitemap, en paralelo con el issue #179, que trabaja otra persona.
 
 ---
 
+## 2026-11-29 — Spec 017, US4 y cierre de la etapa A (issue #181)
+
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T035-T041, en la misma
+sesión que el issue #180.
+
+**Objetivo:** que, si MODO cambia sus páginas, la corrida falle con un motivo claro sin dar de baja
+promos vigentes, y que el resumen de cada corrida informe todo lo que pide la spec.
+
+**Prompts principales:**
+1. Seguir con el issue #181 una vez mergeado el PR #187.
+2. Preguntas en el medio para entender la fuente nueva: si las promos se bajan con Playwright y qué
+   significa la opción `--fuente api`.
+
+**Resultado:**
+- Si la página de una promo publicada deja de traer los datos de la promo, la corrida lo toma como
+  un cambio de formato de MODO: falla con el motivo, no da de baja la promo y la vuelve a revisar
+  al día siguiente. Si la página nunca fue una promo, se anota y la corrida sigue.
+- El resguardo de siempre (no escribir si se publicaría menos de la mitad de las promos) también
+  vale para la fuente nueva, con su prueba.
+- El resumen de la corrida en GitHub Actions ahora dice cuántos pedidos se hicieron (y cuántos
+  reintentos), cuántas páginas fueron nuevas, revisadas o del barrido, qué bancos y etiquetas no se
+  pudieron resolver, los avisos y cuántas promos tiene cada cadena grande en la base y en la corrida.
+- Se actualizó el relevamiento de fuentes con cómo se leen ahora las páginas de MODO y con la
+  cláusula de sus términos que prohíbe el acceso automatizado (el cambio reduce el riesgo, no lo
+  elimina). El documento de la auditoría legal no está en el repo, así que no se tocó.
+- Pasan lint, typecheck y todas las pruebas del repo. La prueba de la base (`supabase test db`) la
+  corre el CI, porque en esta máquina no está la CLI de Supabase.
+
+---
+
 ## YYYY-MM-DD — Título de la sesión
 
 **Herramienta:**

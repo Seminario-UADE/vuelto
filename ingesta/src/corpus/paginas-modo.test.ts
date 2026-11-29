@@ -223,6 +223,20 @@ describe("crearClientePaginas: lectura de una página", () => {
     expect(pedidos).toHaveLength(3);
   });
 
+  it("cuenta los pedidos por superficie y los reintentos aparte (FR-023)", async () => {
+    const { c } = cliente({ [pagina("coto-noviembre26")]: [{ estado: 502 }, { estado: 200, cuerpo: archivoDePaginas("coto-noviembre26.html") }] });
+    expect(c.pedidos()).toEqual({ robots: { pedidos: 0, reintentos: 0 }, sitemaps: { pedidos: 0, reintentos: 0 }, paginas: { pedidos: 0, reintentos: 0 } });
+    await c.robots();
+    await c.sitemap(`${BASE}/sitemap.xml`);
+    await c.pagina("coto-noviembre26");
+    await c.pagina("no-existe-nov26");
+    const cuenta = c.pedidos();
+    expect(cuenta).toEqual({ robots: { pedidos: 1, reintentos: 0 }, sitemaps: { pedidos: 1, reintentos: 0 }, paginas: { pedidos: 2, reintentos: 1 } });
+    // Es una copia: modificarla no cambia la cuenta del cliente.
+    cuenta.paginas.pedidos = 99;
+    expect(c.pedidos().paginas.pedidos).toBe(2);
+  });
+
   it("un 5xx que no se recupera da no_se_pudo_leer tras los reintentos (2 por defecto)", async () => {
     const { c, pedidos } = cliente({ [pagina("x")]: { estado: 500 } });
     await c.robots();

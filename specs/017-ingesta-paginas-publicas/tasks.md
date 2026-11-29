@@ -110,17 +110,17 @@ Rutas relativas a la raíz del repo. `C/` = `ingesta/src/corpus/`.
 
 **Independent Test**: páginas sin payload no escriben nada y la corrida sale con error.
 
-- [ ] T035 [P] [US4] Pruebas en `C/ingestar.paginas.test.ts`: un slug activo cuya página perdió el payload da `formato_desconocido`, no se da de baja y la corrida sale con 1; una URL nueva sin payload da `no_es_promo` y la corrida sale con 0; una cosecha que publicaría menos de la mitad de las filas activas no escribe nada (el resguardo de `publicar` vale igual con la fuente nueva)
-- [ ] T036 [US4] Ajustar `cosecharPaginas` y `motivosDeFalla` en `C/ingestar.ts` para la clasificación de [contracts/pagina-promo.md](contracts/pagina-promo.md) (`no_es_promo` y prohibida por robots no hacen fallar la corrida)
-- [ ] T037 [US4] Extender `resumenParaActions` en `C/ingestar.ts` con FR-023: pedidos por superficie y reintentos, nuevas, revisadas, del barrido, nombres de banco y etiquetas sin resolver, avisos de contradicción y control de cadenas por `comercio`
+- [X] T035 [P] [US4] Pruebas en `C/ingestar.paginas.test.ts`: un slug activo cuya página perdió el payload da `formato_desconocido`, no se da de baja y la corrida sale con 1; una URL nueva sin payload da `no_es_promo` y la corrida sale con 0; una cosecha que publicaría menos de la mitad de las filas activas no escribe nada (el resguardo de `publicar` vale igual con la fuente nueva)
+- [X] T036 [US4] Ajustar `cosecharPaginas` y `motivosDeFalla` en `C/ingestar.ts` para la clasificación de [contracts/pagina-promo.md](contracts/pagina-promo.md) (`no_es_promo` y prohibida por robots no hacen fallar la corrida)
+- [X] T037 [US4] Extender `resumenParaActions` en `C/ingestar.ts` con FR-023: pedidos por superficie y reintentos, nuevas, revisadas, del barrido, nombres de banco y etiquetas sin resolver, avisos de contradicción y control de cadenas por `comercio`. **Hecha como función aparte:** `resumenParaActionsPaginas` (la de la API, `resumenParaActions`, no cambia); los pedidos los cuenta el cliente de páginas (`pedidos()`)
 
 ---
 
 ## Phase 7: Polish (etapa A) · issue #181
 
-- [ ] T038 [P] Actualizar `docs/product/fuentes-promos.md` y `docs/product/auditoria-legal-ingesta.md` (recomendación 5: en curso, spec 017) con lo que relevó esta spec
-- [ ] T039 [P] Registrar la sesión en `docs/bitacora-prompts.md`
-- [ ] T040 Correr `npm run lint`, `npm run typecheck`, `npm run test` y `supabase test db` desde la raíz (test-runner), y `rules-guardian` por la migración nueva
+- [X] T038 [P] Actualizar `docs/product/fuentes-promos.md` y `docs/product/auditoria-legal-ingesta.md` (recomendación 5: en curso, spec 017) con lo que relevó esta spec. **Solo `fuentes-promos.md`:** `auditoria-legal-ingesta.md` no está en el repo
+- [X] T039 [P] Registrar la sesión en `docs/bitacora-prompts.md`
+- [X] T040 Correr `npm run lint`, `npm run typecheck`, `npm run test` y `supabase test db` desde la raíz (test-runner), y `rules-guardian` por la migración nueva. **`supabase test db` queda para el CI** (job `supabase-rls`): en la máquina del issue #181 no hay CLI de Supabase. La migración entró con el issue #177; `rules-guardian` corrió sobre los cambios del issue #181, sin hallazgos
 - [ ] T041 Abrir el PR de la etapa A con la casilla de ADR-013 (la migración `paginas_modo` la aplica una persona después de mergear). Después de aplicarla, correr la comparación en Actions y pegar el reporte en el PR
 
 ---
