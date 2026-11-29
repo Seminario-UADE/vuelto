@@ -17,7 +17,20 @@ on:
     # No va en el minuto 0: GitHub atrasa las corridas programadas a la hora en punto, y con
     # "0 9 * * *" las de noviembre de 2026 arrancaron entre 6 y 10 horas tarde (12:30 a 16:30).
     - cron: "17 7 * * *"
+  # A mano, la corrida de siempre (API, escribe). Con fuente «paginas» lee las páginas públicas sin
+  # escribir (spec 017, etapa A); con «comparar» además emite el reporte contra la base (FR-024) y sale
+  # con error si no pasa. La corrida programada no usa estas entradas: sigue con la API y --aplicar.
   workflow_dispatch:
+    inputs:
+      fuente:
+        description: "De dónde se leen las promos"
+        type: choice
+        options: [api, paginas]
+        default: api
+      comparar:
+        description: "Solo con fuente paginas: comparar contra la base sin escribir"
+        type: boolean
+        default: false
 
 # Dos corridas a la vez escribirían las mismas filas: la segunda espera.
 concurrency:
@@ -44,7 +57,19 @@ jobs:
       # `ingestar.ts` corre con Node directo e importa `@vuelto/motor` desde `dist/`.
       - run: npm run build -w @vuelto/motor
       - name: Ingestar y publicar
-        run: npm run ingestar -w @vuelto/ingesta -- --aplicar
+        # Las entradas llegan por variables de entorno, nunca interpoladas en el script.
+        run: |
+          if [ "$FUENTE" = "paginas" ]; then
+            args=(--fuente paginas)
+            if [ "$COMPARAR" = "true" ]; then args+=(--comparar); fi
+          elif [ "$COMPARAR" = "true" ]; then
+            args=(--comparar)
+          else
+            args=(--aplicar)
+          fi
+          npm run ingestar -w @vuelto/ingesta -- "${args[@]}"
         env:
+          FUENTE: ${{ inputs.fuente || 'api' }}
+          COMPARAR: ${{ inputs.comparar || false }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

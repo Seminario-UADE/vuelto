@@ -3660,6 +3660,73 @@ lectura del payload de la página de una promo, `robots.txt` según RFC 9309 y l
 
 ---
 
+## 2026-11-28 — Spec 017, US1: la ingesta pide solo páginas públicas (issue #178)
+
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T010-T013, en la misma
+sesión que #177.
+
+**Objetivo:** el cliente de páginas públicas de MODO con agente identificado, pausa, reintentos y
+`robots.txt`, más la opción `--fuente`, sin cambiar la corrida de hoy.
+
+**Prompts principales:**
+1. (El mismo pedido de #177.) "Con --fuente api (el valor por defecto) el comportamiento de hoy no
+   cambia: las pruebas existentes tienen que seguir pasando."
+
+**Resultado:**
+- `paginas-modo.ts`: `robots()`, `sitemap(url)` (120 s) y `pagina(slug)`. Rechaza cualquier ruta
+  con `/api/` antes de pedirla y lo prohibido por `robots.txt`; no sigue redirecciones solo (una
+  fuera de `/promos/<slug>` da `inexistente`); un 403 frena la corrida. Un `calculated_status`
+  desconocido da `no_se_pudo_leer`, nunca un estado supuesto.
+- La espera del 429 y los valores por defecto de los reintentos pasaron a `reintentos.ts`, que
+  usan los dos clientes; las pruebas de `modo.ts` siguen iguales y pasan.
+- `--fuente api|paginas` (por defecto `api`). Con `paginas` nunca se crea el cliente de la API y,
+  como el mapeo llega con US2, la corrida solo pide y clasifica: con `--aplicar` es un error.
+- Prueba de integración de SC-001 con el `fetch` falso: 0 pedidos a `/api/`, todos permitidos, el
+  agente en cada uno y ≥ 1 s entre pedidos.
+- Las dos pruebas existentes de `opcionesDeArgumentos` comparan el objeto entero: se les sumó
+  `fuente: "api"`, que es justamente el valor por defecto que no cambia.
+
+---
+
+## 2026-11-28 — Spec 017, US2: el corpus sale de las páginas y se mide contra la base (issue #179)
+
+**Herramienta:** Claude Code (Opus 5.5), tareas T014 a T028 de `specs/017-ingesta-paginas-publicas/`,
+con una pausa obligatoria para que una persona revisara los catálogos.
+
+**Objetivo:** mapear cada página pública a las mismas filas que hoy da la API, con los mismos
+`fuente_id`, y poder medirlo contra la base con `--comparar` sin escribir nada.
+
+**Prompts principales:**
+1. Pedido inicial (resumido): implementar T014 a T028 en orden; T014 contra la base de producción,
+   solo lectura, pausa de 1,2 s y nunca `/api/`; después proponer las tablas y "PARÁ ACÁ y mostrame
+   las tablas propuestas para que las revise antes de seguir. Son catálogos revisados por una persona
+   (FR-013, FR-014): no los des por buenos solos."
+2. "Mapeo determinístico, sin modelo de lenguaje; ante la duda se descarta, nunca se adivina un
+   banco, una categoría ni un porcentaje. El fuente_id sigue la regla de hoy (FR-018). --comparar no
+   escribe nada."
+3. Revisión de las tablas: la persona aprobó las cuatro recomendaciones (códigos de segmento de
+   Macro con «g» = cliente general; cadenas grandes como etiquetas de categoría; porcentaje con
+   cuotas aceptado; «Banco Columbia (Sólo en app bancaria)» sin alias).
+
+**Resultado:**
+- El relevamiento (1.115 páginas, solo lectura) quedó en `relevamiento.md`. Mostró lo que la spec
+  suponía mal: `next_for_product` en vez de `scheduled` (12 páginas hacían fallar la corrida), que
+  «Play Digital S.A.» aparece también en la letra chica de los bancos, que solo 104 páginas tienen
+  sección de entidades y que la mayoría de las etiquetas no nombra una categoría.
+- `etiquetas.ts` y `ALIAS_ENTIDADES` con lo aprobado; `entidades.ts` (R5), `mapear-pagina.ts`
+  (tabla de equivalencias, FR-015, FR-016, FR-018), `comparar.ts` y `--comparar`; FR-018 con
+  `comprasEnElPeriodo`; la fuente de páginas no escribe `bancos`; entradas de `workflow_dispatch`.
+- Decisiones de la IA, documentadas en el código: `has_differential_amount` (4 páginas, todas de
+  Coto) y `apply_to_pct` no se usan; `offer_caps` no vacío da formato desconocido porque su forma
+  nunca apareció; una promo cuyo nombre dice otro porcentaje que la tarjeta se descarta; «Business»
+  en la tarjeta es nivel de cliente.
+- Comparación sin red con las páginas guardadas: 13,1 % de filas reproducidas, lejos del 90 % de
+  FR-025. Las causas: 1.153 filas sin categoría determinable por etiquetas, 590 sin banco, 415 de
+  nivel de cliente y 240 con `cap_type = bank`, que ahora es un tope por banco y antes uno
+  compartido. Con estas reglas el cambio de fuente no pasa.
+
+---
+
 ## YYYY-MM-DD — Título de la sesión
 
 **Herramienta:**
