@@ -88,11 +88,14 @@ No lleva fecha (FR-024). Los nombres de los sin cuenta no viajan.
 
 Cuerpo `{ "error": "<código>" }` (con `campo` solo en `invalido`). Ver research R9.
 
+`OPTIONS` (la consulta previa del navegador, en la versión web) responde 204 con los encabezados
+CORS de `_shared/http.ts`, sin pedir sesión, igual que `extraer-ticket`.
+
 | Status | `error` | Cuándo |
 |---|---|---|
 | 400 | `invalido` | Validación del pedido (tabla de arriba) o body que no es JSON (`campo: "body"`) |
 | 401 | `no_autenticado` | Sin `Authorization`, token inválido o anon key |
-| 405 | `metodo_no_permitido` | No es `POST` |
+| 405 | `metodo_no_permitido` | No es `POST` ni `OPTIONS` |
 | 409 | `contacto_no_vinculado` | Algún id de `contactos` no es contacto vinculado o no existe (misma respuesta en los dos casos) |
 | 500 | `interno` | Auth caído, base caída, clave de servidor mal configurada, cualquier otra falla. Se registra solo el `name` del error |
 
