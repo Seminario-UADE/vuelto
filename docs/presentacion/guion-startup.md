@@ -23,7 +23,7 @@ entrega del MVP del 17/11 sigue en [`guion.md`](guion.md).
   con `vuelto-startup.html?revisar` además marca en rojo la slide con problemas.
 - La fuente de la marca (Hanken Grotesk) va en `assets/fonts/`: el deck se ve igual sin red.
 - **Entrega (4 archivos):** [`entrega/`](entrega/LEEME.md).
-- **Versión keynote:** [`vuelto-keynote.html`](vuelto-keynote.html), 23 slides con una idea
+- **Versión keynote:** [`vuelto-keynote.html`](vuelto-keynote.html), 20 slides con una idea
   por slide, mismo reparto y mismos tiempos (el cronómetro cuenta por parte, aunque una parte
   ocupe varias slides). Su guion palabra por palabra es
   [`guion-keynote.md`](guion-keynote.md), y el mismo texto va en las notas de cada slide. Además de los

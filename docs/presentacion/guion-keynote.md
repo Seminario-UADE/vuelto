@@ -1,7 +1,7 @@
 # Guion del pitch — versión keynote (UADE Startup 2026)
 
 Texto para decir, slide por slide, con [`vuelto-keynote.html`](vuelto-keynote.html). Sigue la
-guía de la cátedra: comercial (fuera de los 8 min) → 8:00 de pitch en 7 partes → 3:00 de
+guía de la cátedra: comercial (fuera de los 8 min) → 8:00 de pitch (las 7 intervenciones de la guía, con UX/UI contada dentro de la demo) → 3:00 de
 preguntas. El mismo texto está en las notas de cada slide: se ve con `N` (abajo, para ensayar) o
 en la vista de presentador (`P`, en la notebook).
 
@@ -22,16 +22,15 @@ segundo. Lo que está entre corchetes es una indicación, no se dice.
 | Comercial | — (da play Joaquín) | 1 | 0:40 | (no cuenta) |
 | 1 · Storytelling | Joaquín | 2–5 | 0:50 | 0:50 |
 | 2 · Producto y valor | Joaquín | 6–8 | 1:00 | 1:50 |
-| 3 · Experiencia UX/UI | Jesús | 9–11 | 1:00 | 2:50 |
-| 4 · Demo del MVP | Jesús | 12–17 | 1:40 | 4:30 |
-| 5 · Arquitectura | Agustín | 18–19 | 1:20 | 5:50 |
-| 6 · Inteligencia artificial | Santiago | 20–21 | 1:10 | 7:00 |
-| 7 · Cierre bilingüe | Santiago | 22–23 | 1:00 | 8:00 |
+| 3 · Experiencia y demo del MVP | Jesús | 9–14 | 2:40 | 4:30 |
+| 4 · Arquitectura | Agustín | 15–16 | 1:20 | 5:50 |
+| 5 · Inteligencia artificial | Santiago | 17–18 | 1:10 | 7:00 |
+| 6 · Cierre bilingüe | Santiago | 19–20 | 1:00 | 8:00 |
 
 Con `T` el cronómetro arranca: la cuenta de cada parte se pone ámbar en los últimos 10 s y roja
 si nos pasamos. Medido a un ritmo normal (unas 145 palabras por minuto), todas las partes
-entran con margen para las pausas, salvo la 6, que queda justa en 1:10. Si vamos atrasados, se
-recorta de las partes 2, 5 y 6 (las frases marcadas *[recortable]*). **La demo y el cierre en inglés no se recortan**: los pide la guía.
+entran con margen para las pausas, salvo la 5 (IA), que queda justa en 1:10. Si vamos atrasados, se
+recorta de las partes 2, 4 y 5 (las frases marcadas *[recortable]*). **La demo y el cierre en inglés no se recortan**: los pide la guía.
 
 ---
 
@@ -84,71 +83,64 @@ billeteras que tenés. Y te dice cuánto tope te queda, como un estimado y con s
 Vuelto te da una respuesta: pagá con esta tarjeta, te vuelven $8.000.
 Jesús les muestra cómo se usa.
 
-## 3 · Experiencia UX/UI — Jesús (1:00)
+## 3 · Experiencia y demo del MVP — Jesús (2:40)
 
-**Slide 9 · Sin cuenta** (0:20) →
-
-Gracias, Joaquín. Tomamos tres decisiones de interfaz. La primera: se prueba sin crear una
-cuenta. Elegís tus tarjetas y ya ves con qué pagar; la cuenta se pide al final, cuando querés
-guardar. Así bajamos la barrera de entrada.
-
-**Slide 10 · Una respuesta** (0:20) →
-
-La segunda: una pregunta, una respuesta. Ponés el comercio y el monto, y la pantalla te dice qué
-medio usar y cuánto vuelve. Arriba y grande, la respuesta; las otras opciones quedan abajo, para
-quien las quiera ver.
-
-**Slide 11 · El tope** (0:20) →
-
-La tercera: el tope, siempre con su base. No mostramos una cifra falsamente precisa: decimos
-«aproximadamente» y en cuántas compras se basa. Preferimos un estimado honesto a una sorpresa a
-fin de mes. Ahora, la app funcionando.
-
-## 4 · Demo del MVP — Jesús (1:40)
+La parte de UX/UI de la guía («decisiones de interfaz, usabilidad y recorrido clave») va **dentro
+de la demo**: cada decisión se dice sobre la pantalla que la muestra, marcada abajo como
+**Decisión de UX**. Así no explicamos algo y después lo repetimos. Las cuatro decisiones: una
+pregunta, una respuesta; nunca contamos lo que no pagaste; el tope siempre como estimado con su
+base; en grupo, cada uno ve solo el nombre y el medio del otro.
 
 La demo no es un video: son capturas reales de la app (web, contra la base alojada, 29/11/2026)
 que se pasan con `→`. Cada `→` muestra primero **el toque** (un círculo sobre el botón, que
 también late mientras esperamos) y después la pantalla que sigue. Vamos al ritmo de lo que se
 dice, sin apurarnos. Son tres momentos, cada uno con una slide de portada.
 
-**Slide 12 · Portada «01 · Simular la compra»** (0:05) →
+**Slide 9 · Portada «01 · Simular la compra»** (0:10) →
 
-Esta es la app real, con las promociones que nuestra ingesta baja todos los días. Son tres
-momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.
+Gracias, Joaquín. Les muestro la app real, con las promociones que nuestra ingesta baja todos los
+días, y de paso las decisiones de interfaz que tomamos. Son tres momentos: simular la compra,
+guardarla y pagar entre varios. Primero: estoy por pagar.
 
-**Slide 13 · Simular la compra**, 6 pasos (0:35)
+**Slide 10 · Simular la compra**, 6 pasos (0:55)
 
-1. Estoy en el inicio. Este mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago». →
+1. Estoy en el inicio. Arriba, lo que me devolvieron este mes; abajo, el tope que me queda. Este
+   mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago»: es la acción
+   principal, la primera y la más grande. →
 2. Busco el comercio… →
 3. …estoy en Osaka. →
 4. Pongo lo que voy a pagar: $40.000. →
-5. Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000. →
+5. Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000.
+   **Decisión de UX:** una pregunta, una respuesta. Arriba y grande lo que conviene; las otras
+   opciones quedan abajo, para quien las quiera ver. →
 6. ¿Por qué no el 30%, que es más? Porque a esa promo le quedan unos $3.000 de tope: ya la usé
    este mes. Ninguna lista de promos te dice esto. Y se calcula en el celular, sin red. →
 
-**Slide 14 · Portada «02 · Guardar la compra»** (0:05) →
+**Slide 11 · Portada «02 · Guardar la compra»** (0:05) →
 
 Segundo momento: ya pagué, y la guardo.
 
-**Slide 15 · Guardar la compra**, 5 pasos (0:25)
+**Slide 12 · Guardar la compra**, 5 pasos (0:45)
 
 1. Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la
-   confirme. Puedo escanear el ticket o cargarla. →
+   confirme. **Decisión de UX:** nunca contamos lo que no pagaste. Puedo escanear el ticket o
+   cargarla. →
 2. Reviso lo que se guarda: comercio, monto, fecha y medio. Si escaneo el ticket, estos datos los
    llena la lectura, y la foto no se guarda. Guardo. →
 3. Guardada: me van a devolver unos $8.000, y en Macro me quedan unos $12.000 de tope. →
 4. Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000.
-   Siempre con «≈» y según cuántas compras. →
+   **Decisión de UX:** el tope siempre como estimado, con «≈» y según cuántas compras. Preferimos
+   un estimado honesto a una sorpresa a fin de mes. →
 5. Y cada tope muestra en qué compras se basa: este, según una compra de noviembre. →
 
-**Slide 16 · Portada «03 · Pagar entre varios»** (0:05) →
+**Slide 13 · Portada «03 · Pagar entre varios»** (0:05) →
 
 Último momento: pagamos entre varios.
 
-**Slide 17 · Pagar entre varios**, 4 pasos (0:25)
+**Slide 14 · Pagar entre varios**, 4 pasos (0:35)
 
-1. Vuelto también decide en grupo. Lucía es mi contacto: solo ve mi nombre y qué medio me
-   conviene, nunca mis compras. →
+1. Vuelto también decide en grupo. Lucía es mi contacto. **Decisión de UX:** solo ve mi nombre y
+   qué medio me conviene, nunca mis compras. →
 2. A alguien nuevo lo invito con un QR o un link. →
 3. Armamos la compra: $40.000, entre los dos. →
 4. Y Vuelto mira los topes de los dos y dice quién conviene que pague: yo, con unos $8.000 de
@@ -160,9 +152,9 @@ Segundo momento: ya pagué, y la guardo.
 > desplegada en la base alojada** (responde 404), así que en vivo, contra la alojada, el grupo
 > falla. Si el jurado pide verlo en el celular, mostrar las partes 1 y 2.
 
-## 5 · Arquitectura — Agustín (1:20)
+## 4 · Arquitectura — Agustín (1:20)
 
-**Slide 18 · Arquitectura**, paso 1 (0:20) →
+**Slide 15 · Arquitectura**, paso 1 (0:20) →
 
 Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos
 los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube
@@ -181,7 +173,7 @@ La foto del ticket va a una Edge Function que la lee con Groq. Lee, no decide.
 
 Y el gasto en grupo es otra Edge Function, con el mismo motor.
 
-**Slide 19 · Tres decisiones** (0:25) →
+**Slide 16 · Tres decisiones** (0:25) →
 
 Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin dependencias, y
 probado con tests. La recomendación y los topes se calculan en el momento, a partir del estado de
@@ -189,9 +181,9 @@ la app: no se guardan, así que nunca quedan desactualizados. *[recortable:]* Y 
 desde la tabla: cada tabla nace con sus reglas de acceso, y las claves de los servicios nunca
 viajan al celular.
 
-## 6 · Inteligencia artificial — Santiago (1:10)
+## 5 · Inteligencia artificial — Santiago (1:10)
 
-**Slide 20 · IA en el producto** (0:40) →
+**Slide 17 · IA en el producto** (0:40) →
 
 Gracias, Agustín. La inteligencia artificial tiene un lugar acotado en el producto: leer el
 ticket. Usamos Groq, con el modelo qwen3.8-27b, y la respuesta está atada a un esquema: monto,
@@ -202,16 +194,16 @@ razón social en vez del nombre del local, y una vez dejó ver el nombre de un m
 instrucción. El
 usuario siempre confirma, y la IA nunca decide con qué pagar.
 
-**Slide 21 · IA para desarrollar** (0:30) →
+**Slide 18 · IA para desarrollar** (0:30) →
 
 Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creemos a la IA: hay
 1804 tests y 7 chequeos automáticos antes de cada cambio, y cada pull request lo revisa una
 persona. Registramos 78 sesiones de trabajo con IA, con sus errores. El alcance y la
 arquitectura los decide el equipo, por escrito.
 
-## 7 · Cierre bilingüe — Santiago (1:00)
+## 6 · Cierre bilingüe — Santiago (1:00)
 
-**Slide 22 · Cierre en español** (0:30) →
+**Slide 19 · Cierre en español** (0:30) →
 
 Hoy Vuelto es un MVP que funciona. Validamos el problema: el 98% lo vivió. La app baja más de
 3000 promociones reales todos los días, sin que nadie las cargue. Aprendimos que el tope es lo
@@ -219,7 +211,7 @@ que nadie ve, y que un estimado con su base vale más que una cifra exacta falsa
 probarlo con más usuarios, leer la letra chica con IA y sumar bancos y billeteras.
 Pero esto recién empieza…
 
-**Slide 23 · Closing in English** (0:30) → [más despacio que en español]
+**Slide 20 · Closing in English** (0:30) → [más despacio que en español]
 
 Every purchase has a right way to pay. Vuelto finds it first — before you pay.
 Today, we have a working MVP for shoppers in Argentina. Tomorrow, we want every bank, every
@@ -280,7 +272,7 @@ Respuestas cortas: una frase, el dato y listo. Si no sabemos algo, se dice.
 ## Antes de entrar
 
 - [ ] Comercial (≤ 40 s) cargado en la slide 1.
-- [ ] Ensayar la demo (slides 12 a 17) con el clicker: un `→` por toque, sin apurar.
+- [ ] Ensayar la experiencia y la demo (slides 9 a 14) con el clicker: un `→` por toque, sin apurar.
 - [ ] Probar el audio del comercial en el proyector.
 - [ ] Notebook con dos pantallas: el deck en el proyector (`F`) y la vista de presentador (`P`)
       en la notebook. Probarlo una vez antes: las dos ventanas tienen que moverse juntas.

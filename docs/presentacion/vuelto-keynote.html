@@ -129,6 +129,7 @@
   .pasos li.ahora { color: var(--ink); font-weight: 600; }
   .pasos li.ahora b { background: var(--vuelto); box-shadow: none; color: #fff; }
   .pasos li.off { opacity: .45; }
+  .pasos-nota b { color: var(--vuelto); font-weight: 600; }
   .pasos-nota { margin-top: 26px; font-size: 18px; line-height: 1.45; color: var(--ink-3); max-width: 520px; }
 
   /* === STORYTELLING === */
@@ -366,59 +367,21 @@ Vuelto hace dos cosas. Te dice con qué medio pagar esa compra, cruzando las tar
 Jesús les muestra cómo se usa.</aside>
   </section>
 
-  <!-- ===== 3 · UX/UI · Jesús · 60 s ===== -->
-  <section class="slide phone-slide" data-part="3" data-title="UX · sin cuenta">
-    <div class="split">
-      <div>
-        <div class="eyebrow r">Experiencia · 1 de 3</div>
-        <h2 class="md r" style="--i:1">Se prueba sin crear una cuenta.</h2>
-        <p class="sub r" style="--i:2">Elegís tus tarjetas y ya ves con qué pagar. La cuenta llega al final, para guardar.</p>
-      </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/primera-respuesta.jpg" alt="Primera respuesta sin cuenta: te conviene Galicia Visa crédito en COTO"></div>
-    </div>
-    <aside class="notes">JESÚS · 0:20
-Gracias, Joaquín. Tomamos tres decisiones de interfaz. La primera: se prueba sin crear una cuenta. Elegís tus tarjetas y ya ves con qué pagar; la cuenta se pide al final, cuando querés guardar. Así bajamos la barrera de entrada.</aside>
-  </section>
-
-  <section class="slide phone-slide" data-part="3" data-title="UX · una respuesta">
-    <div class="split">
-      <div>
-        <div class="eyebrow r">Experiencia · 2 de 3</div>
-        <h2 class="md r" style="--i:1">Una pregunta.<br>Una respuesta.</h2>
-        <p class="sub r" style="--i:2">Comercio y monto: qué medio usar y cuánto vuelve. Las otras opciones quedan abajo.</p>
-      </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/recomendacion.jpg" alt="Recomendación: Galicia Visa crédito, te devuelven aproximadamente $8.000"></div>
-    </div>
-    <aside class="notes">0:20
-La segunda: una pregunta, una respuesta. Ponés el comercio y el monto, y la pantalla te dice qué medio usar y cuánto vuelve. Arriba y grande, la respuesta; las otras opciones quedan abajo, para quien las quiera ver.</aside>
-  </section>
-
-  <section class="slide phone-slide" data-part="3" data-title="UX · el tope">
-    <div class="split">
-      <div>
-        <div class="eyebrow r">Experiencia · 3 de 3</div>
-        <h2 class="md r" style="--i:1">El tope, siempre con su base.</h2>
-        <p class="sub r" style="--i:2">Nunca una cifra falsamente precisa: un «≈», y en cuántas compras se basa.</p>
-      </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/topes.jpg" alt="Tus topes: estimado, con las compras en que se basa"></div>
-    </div>
-    <aside class="notes">0:20
-La tercera: el tope, siempre con su base. No mostramos una cifra falsamente precisa: decimos «aproximadamente» y en cuántas compras se basa. Preferimos un estimado honesto a una sorpresa a fin de mes. Ahora, la app funcionando.</aside>
-  </section>
-
-  <!-- ===== 4 · DEMO DEL MVP · Jesús · 100 s =====
+  <!-- ===== 3 · EXPERIENCIA Y DEMO DEL MVP · Jesús · 160 s =====
+       La parte de UX/UI va dentro de la demo: cada decisión de interfaz se cuenta sobre la pantalla
+       que la muestra (notas «DECISIÓN DE UX»), sin slides aparte que repitan las capturas.
        La app real, paso a paso: cada → muestra el toque (el círculo) sobre la pantalla actual y
        después la pantalla que sigue. Capturas de la app web contra la base alojada, el 29/11/2026
        (assets/demo/). Las del grupo son del 17/11, con la función del grupo corriendo en local. -->
   <section class="slide dark center demo-div" data-part="4" data-title="Demo · 1 de 3">
     <div class="mid">
-      <div class="eyebrow r">Demo del MVP · 1 de 3</div>
+      <div class="eyebrow r">La app funcionando · 1 de 3</div>
       <div class="demo-n r" style="--i:1">01</div>
       <h2 class="lg r" style="--i:2">Simular la compra</h2>
       <p class="sub r" style="--i:3">Estoy por pagar: ¿con qué tarjeta?</p>
     </div>
-    <aside class="notes">JESÚS · DEMO 1:40 en total, ~0:05 acá
-Esta es la app real, con las promociones que nuestra ingesta baja todos los días. Son tres momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.</aside>
+    <aside class="notes">JESÚS · EXPERIENCIA Y DEMO 2:40 en total, ~0:10 acá
+Gracias, Joaquín. Les muestro la app real, con las promociones que nuestra ingesta baja todos los días, y de paso las decisiones de interfaz que tomamos. Son tres momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.</aside>
   </section>
   <section class="slide phone-slide demo-slide" data-part="4" data-steps="6" data-title="Demo · Simular la compra">
     <div class="split">
@@ -426,21 +389,21 @@ Esta es la app real, con las promociones que nuestra ingesta baja todos los día
         <div class="eyebrow r">Demo · 1 de 3</div>
         <h2 class="md r" style="--i:1">Simular la compra</h2>
         <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Toco «Con qué pago»</span></li><li data-s="2"><b>2</b><span>Busco el comercio</span></li><li data-s="3"><b>3</b><span>Elijo Osaka</span></li><li data-s="4"><b>4</b><span>Pongo el monto: $40.000</span></li><li data-s="5"><b>5</b><span>Una respuesta: Macro, 20%, ≈$8.000</span></li><li data-s="6"><b>6</b><span>¿Y el 30%? Casi sin tope</span></li></ol>
-        
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> una pregunta, una respuesta. Lo que conviene, arriba y grande; las otras opciones, abajo.</p>
       </div>
       <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="16.3,36.1" src="assets/demo/a1-inicio.jpg" alt="Toco «Con qué pago»"><img class="shot" data-k="1" data-tap="50,18.7" src="assets/demo/a2-comercio.jpg" alt="Busco el comercio"><img class="shot" data-k="2" data-tap="50,37.4" src="assets/demo/a3-buscar.jpg" alt="Elijo Osaka"><img class="shot" data-k="3" data-tap="50,95.3" src="assets/demo/a4-monto.jpg" alt="Pongo el monto: $40.000"><img class="shot" data-k="4" data-tap="43.5,71.6" src="assets/demo/a5-recomendacion.jpg" alt="Una respuesta: Macro, 20%, ≈$8.000"><img class="shot last" data-k="5" src="assets/demo/a6-otras.jpg" alt="¿Y el 30%? Casi sin tope"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">~0:35 · cada → muestra el toque y la pantalla que sigue
-1 Estoy en la pantalla de inicio. Este mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago».
+    <aside class="notes">~0:55 · cada → muestra el toque y la pantalla que sigue
+1 Estoy en la pantalla de inicio. Arriba, lo que me devolvieron este mes; abajo, el tope que me queda. Este mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago»: es la acción principal, la primera y la más grande.
 2 Busco el comercio…
 3 …estoy en Osaka.
 4 Pongo lo que voy a pagar: $40.000.
-5 Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000.
+5 Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000. DECISIÓN DE UX: una pregunta, una respuesta. Arriba y grande lo que conviene; las otras opciones quedan abajo, para quien las quiera ver.
 6 ¿Por qué no el 30%, que es más? Porque a esa promo le quedan unos $3.000 de tope: ya la usé este mes. Ninguna lista de promos te dice esto. Y se calcula en el celular, sin red.</aside>
   </section>
   <section class="slide dark center demo-div" data-part="4" data-title="Demo · 2 de 3">
     <div class="mid">
-      <div class="eyebrow r">Demo del MVP · 2 de 3</div>
+      <div class="eyebrow r">La app funcionando · 2 de 3</div>
       <div class="demo-n r" style="--i:1">02</div>
       <h2 class="lg r" style="--i:2">Guardar la compra</h2>
       <p class="sub r" style="--i:3">Pagué: la confirmo y el tope se actualiza.</p>
@@ -454,20 +417,20 @@ Segundo momento: ya pagué, y la guardo.</aside>
         <div class="eyebrow r">Demo · 2 de 3</div>
         <h2 class="md r" style="--i:1">Guardar la compra</h2>
         <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Queda pendiente: todavía no cuenta</span></li><li data-s="2"><b>2</b><span>La confirmo: comercio, monto y medio</span></li><li data-s="3"><b>3</b><span>Guardada: me vuelven ≈$8.000</span></li><li data-s="4"><b>4</b><span>El tope se actualiza: ≈$15.000</span></li><li data-s="5"><b>5</b><span>Cada tope, con su base</span></li></ol>
-        <p class="pasos-nota r" style="--i:3">También se puede escanear el ticket: los datos los lee la app y la foto no se guarda.</p>
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> no cuenta hasta que la confirmás, y el tope siempre es un «≈» con su base. También se puede escanear el ticket: la foto no se guarda.</p>
       </div>
       <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="50,88.6" src="assets/demo/b1-pendiente.jpg" alt="Queda pendiente: todavía no cuenta"><img class="shot" data-k="1" data-tap="50,95.3" src="assets/demo/b2-revisa.jpg" alt="La confirmo: comercio, monto y medio"><img class="shot" data-k="2" data-tap="50,95.3" src="assets/demo/b3-guardada.jpg" alt="Guardada: me vuelven ≈$8.000"><img class="shot" data-k="3" data-tap="50,50.7" src="assets/demo/b4-inicio.jpg" alt="El tope se actualiza: ≈$15.000"><img class="shot last" data-k="4" src="assets/demo/b5-topes.jpg" alt="Cada tope, con su base"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">~0:25
-1 Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la confirme. Puedo escanear el ticket o cargarla.
+    <aside class="notes">~0:45
+1 Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la confirme. DECISIÓN DE UX: nunca contamos lo que no pagaste. Puedo escanear el ticket o cargarla.
 2 Reviso lo que se guarda: comercio, monto, fecha y medio. Si escaneo el ticket, estos datos los llena la lectura, y la foto no se guarda. Guardo.
 3 Guardada: me van a devolver unos $8.000, y en Macro me quedan unos $12.000 de tope.
-4 Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000. Siempre con «≈» y según cuántas compras.
+4 Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000. DECISIÓN DE UX: el tope siempre como estimado, con «≈» y según cuántas compras. Preferimos un estimado honesto a una sorpresa a fin de mes.
 5 Y cada tope muestra en qué compras se basa: este, según una compra de noviembre.</aside>
   </section>
   <section class="slide dark center demo-div" data-part="4" data-title="Demo · 3 de 3">
     <div class="mid">
-      <div class="eyebrow r">Demo del MVP · 3 de 3</div>
+      <div class="eyebrow r">La app funcionando · 3 de 3</div>
       <div class="demo-n r" style="--i:1">03</div>
       <h2 class="lg r" style="--i:2">Pagar entre varios</h2>
       <p class="sub r" style="--i:3">Somos dos: ¿quién conviene que pague?</p>
@@ -481,18 +444,18 @@ Segundo momento: ya pagué, y la guardo.</aside>
         <div class="eyebrow r">Demo · 3 de 3</div>
         <h2 class="md r" style="--i:1">Pagar entre varios</h2>
         <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Mis contactos en Vuelto</span></li><li data-s="2"><b>2</b><span>Invito con un QR o un link</span></li><li data-s="3"><b>3</b><span>Armamos la compra: $40.000, dos</span></li><li data-s="4"><b>4</b><span>Conviene que pague yo: ≈$8.000</span></li></ol>
-        <p class="pasos-nota r" style="--i:3">Cada uno ve solo el nombre y el medio que conviene, nunca las compras del otro.</p>
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> cada uno ve solo el nombre y el medio que conviene, nunca las compras del otro.</p>
       </div>
       <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="50,35.5" src="assets/demo/c-grupo-contactos.jpg" alt="Mis contactos en Vuelto"><img class="shot" data-k="1" src="assets/demo/c-grupo-invitar.jpg" alt="Invito con un QR o un link"><img class="shot" data-k="2" data-tap="50,95.3" src="assets/demo/c-grupo-armar.jpg" alt="Armamos la compra: $40.000, dos"><img class="shot last" data-k="3" src="assets/demo/c-grupo-resultado.jpg" alt="Conviene que pague yo: ≈$8.000"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">~0:25 · capturas del 17/11 (la función del grupo no está desplegada en la base alojada)
-1 Vuelto también decide en grupo. Lucía es mi contacto: solo ve mi nombre y qué medio me conviene, nunca mis compras.
+    <aside class="notes">~0:35 · capturas del 17/11 (la función del grupo no está desplegada en la base alojada)
+1 Vuelto también decide en grupo. Lucía es mi contacto. DECISIÓN DE UX: solo ve mi nombre y qué medio me conviene, nunca mis compras.
 2 A alguien nuevo lo invito con un QR o un link.
 3 Armamos la compra: $40.000, entre los dos.
 4 Y Vuelto mira los topes de los dos y dice quién conviene que pague: yo, con unos $8.000 de reintegro, y cada uno pone su parte. Le paso a Agustín, que les cuenta cómo funciona por dentro.</aside>
   </section>
 
-  <!-- ===== 5 · ARQUITECTURA · Agustín · 80 s ===== -->
+  <!-- ===== 4 · ARQUITECTURA · Agustín · 80 s ===== -->
   <section class="slide steps center" data-part="5" data-steps="4" data-title="Arquitectura">
     <div class="eyebrow r">Por dentro</div>
     <h2 class="md r" style="--i:1">El motor corre en tu celular. <span class="muted">Sin red.</span></h2>
@@ -642,16 +605,15 @@ Pay smart. Get it back. Thank you!
 
 <script>
 (function () {
-  /* === DATOS DE LAS PARTES (guía UADE: 7 partes, 8:00) === */
+  /* === DATOS DE LAS PARTES (guía UADE: 8:00; UX/UI va dentro de la demo). La clave es interna (data-part) === */
   var PARTS = {
     0: { name: 'Comercial', who: 'Se proyecta', secs: 0 },
     1: { name: '1 · Storytelling', who: 'Joaquín', secs: 50 },
     2: { name: '2 · Producto y valor', who: 'Joaquín', secs: 60 },
-    3: { name: '3 · Experiencia UX/UI', who: 'Jesús', secs: 60 },
-    4: { name: '4 · Demo del MVP', who: 'Jesús', secs: 100 },
-    5: { name: '5 · Arquitectura', who: 'Agustín', secs: 80 },
-    6: { name: '6 · Inteligencia artificial', who: 'Santiago', secs: 70 },
-    7: { name: '7 · Cierre bilingüe', who: 'Santiago', secs: 60 }
+    4: { name: '3 · Experiencia y demo del MVP', who: 'Jesús', secs: 160 },
+    5: { name: '4 · Arquitectura', who: 'Agustín', secs: 80 },
+    6: { name: '5 · Inteligencia artificial', who: 'Santiago', secs: 70 },
+    7: { name: '6 · Cierre bilingüe', who: 'Santiago', secs: 60 }
   };
   var isPresenter = /[?&]presentador/.test(location.search);
   var slides = Array.prototype.slice.call(document.querySelectorAll('.stage > .slide'));
