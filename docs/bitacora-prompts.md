@@ -3727,9 +3727,9 @@ con una pausa obligatoria para que una persona revisara los catálogos.
 
 ---
 
-## 2026-11-29 — Spec 017, US3 (primera parte): sitemap y barrido lento (issue #180)
+## 2026-11-29 — Spec 017, US3: sitemap y barrido lento (issue #180)
 
-**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T029-T032.
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T029-T034, en dos tandas.
 
 **Objetivo:** que la ingesta sepa qué páginas de MODO pedir cada día sin recorrer las ~32.000 del
 sitemap, en paralelo con el issue #179, que trabaja otra persona.
@@ -3741,6 +3741,7 @@ sitemap, en paralelo con el issue #179, que trabaja otra persona.
 3. Arrancar el issue #180 desde la rama que ya tiene el código del issue #178, sin depender de la
    rama del issue #179.
 4. Commitear la primera parte y esperar a que se mergee el PR #186 para el resto.
+5. Con el PR #186 ya mergeado, traer `main` a la rama y terminar el issue.
 
 **Resultado:**
 - La ingesta ya puede leer el sitemap de MODO y quedarse solo con las páginas de promos, en orden.
@@ -3750,8 +3751,13 @@ sitemap, en paralelo con el issue #179, que trabaja otra persona.
   primera corrida no pide el sitio entero.
 - Lleva la cuenta de cada página y solo da de baja una promo cuando MODO dice dos días seguidos
   que ya no existe.
-- Todavía no está conectado a la corrida diaria (tareas T033 y T034): eso toca las mismas partes
-  que reescribe el PR #186, así que se termina después de que se mergee.
+- La primera parte se hizo antes de que se mergeara el PR #186, porque no tocaba lo mismo. La
+  conexión con la corrida se hizo después, sobre la versión nueva, para no pisar ese trabajo. Al
+  traer `main` solo hubo un conflicto en esta bitácora, y se dejaron las dos entradas.
+- Ahora la corrida con las páginas públicas usa todo esto: lee y guarda el registro en la base
+  (nunca en modo prueba ni en la comparación), y se puede cambiar el tamaño del barrido con
+  `--barrido`.
+- La corrida diaria de siempre (con la API) no cambia.
 
 ---
 

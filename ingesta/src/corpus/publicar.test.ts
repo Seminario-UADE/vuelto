@@ -1,10 +1,10 @@
 import { CATEGORIAS_MODO } from "@vuelto/motor";
 import { describe, expect, it } from "vitest";
 import { aFila } from "./filas.ts";
-import type { FilaPromocion } from "./filas.ts";
+import type { FilaPaginaModo, FilaPromocion } from "./filas.ts";
 import { MINIMO_PARA_RESGUARDO, TAMANO_DE_LOTE, comprobarAcceso, leerEntorno, publicar } from "./publicar.ts";
 import type { Captura, ClienteBase, Cosecha } from "./publicar.ts";
-import { BANCO_GALICIA, BANCO_ICBC, promocion } from "./test/fabricas.ts";
+import { BANCO_GALICIA, BANCO_ICBC, filaPaginaModo, promocion } from "./test/fabricas.ts";
 import type { PromocionIngestada } from "./tipos.ts";
 
 const BANCOS = [
@@ -22,6 +22,7 @@ function cosecha(promos: PromocionIngestada[], extra: Partial<Cosecha> = {}, con
     capturas: slugs.map((s) => ({ origen: origen(s), contenido: contenido(s) })),
     publicables: promos.map((p) => ({ promocion: p, origen: origen(p.fuenteId.split("#")[0]!) })),
     slugsSinDatos: new Set(),
+    paginas: [],
     ...extra,
   };
 }
@@ -33,8 +34,9 @@ interface BaseFalsa {
   promociones: Map<string, FilaPromocion>;
   capturas: ({ id: string; capturada: number } & Captura)[];
   bancos: Map<string, { id: string; nombre: string }>;
+  paginas: Map<string, FilaPaginaModo>;
   llamadas: string[];
-  lotes: { promociones: number[]; bajas: number[]; capturas: number[] };
+  lotes: { promociones: number[]; bajas: number[]; capturas: number[]; paginas: number[] };
 }
 
 /** Una base en memoria que aplica de verdad lo que se le escribe: sirve para probar la idempotencia. */
@@ -45,7 +47,8 @@ function baseFalsa(inicial: FilaPromocion[] = [], compras: { promocionId: string
   const bancos = new Map<string, { id: string; nombre: string }>();
   const categorias = new Map<number, { id: number; nombre: string }>();
   const llamadas: string[] = [];
-  const lotes = { promociones: [] as number[], bajas: [] as number[], capturas: [] as number[] };
+  const paginas = new Map<string, FilaPaginaModo>();
+  const lotes = { promociones: [] as number[], bajas: [] as number[], capturas: [] as number[], paginas: [] as number[] };
   const cliente: ClienteBase = {
     leerCategorias: async () => [...categorias.values()],
     leerBancos: async () => [...bancos.values()],
@@ -89,8 +92,14 @@ function baseFalsa(inicial: FilaPromocion[] = [], compras: { promocionId: string
       lotes.bajas.push(ids.length);
       for (const fila of promociones.values()) if (ids.includes(fila.id)) fila.dada_de_baja_en = cuando;
     },
+    leerPaginas: async () => [...paginas.values()].map((f) => ({ ...f })),
+    guardarPaginas: async (filas) => {
+      llamadas.push("guardarPaginas");
+      lotes.paginas.push(filas.length);
+      for (const f of filas) paginas.set(f.slug, { ...f });
+    },
   };
-  return { cliente, promociones, capturas, bancos, llamadas, lotes };
+  return { cliente, promociones, capturas, bancos, paginas, llamadas, lotes };
 }
 
 const AHORA = () => "2026-11-03T09:00:00.000Z";
@@ -107,6 +116,7 @@ describe("publicar — modo de prueba (por defecto)", () => {
       categorias: { insertar: CATEGORIAS_MODO.length, actualizar: 0 },
       bancos: { insertar: 2, actualizar: 0 },
       capturas: { nuevas: 1, sinCambios: 0 },
+      paginas: 0,
       promociones: { insertar: 1, actualizar: 0, reactivar: 0, darDeBaja: 0, sinCambios: 0 },
     });
     expect(base.llamadas.filter((l) => l.startsWith("guardar") || l === "darDeBaja")).toEqual([]);
@@ -305,6 +315,32 @@ describe("publicar — catálogo de bancos fijo con la fuente de páginas (FR-01
     const r = await publicar(cosecha([promocion()], { bancos: null }), base.cliente, APLICAR);
     expect(r.resumen.bancos).toEqual({ insertar: 0, actualizar: 0 });
     expect(base.llamadas).not.toContain("guardarBancos");
+  });
+});
+
+describe("publicar — registro de páginas (spec 017, US3)", () => {
+  const paginas = (n: number): FilaPaginaModo[] => Array.from({ length: n }, (_, i) => filaPaginaModo({ slug: `pagina-${i}` }));
+
+  it("con --aplicar escribe el registro al final, en lotes de hasta 50", async () => {
+    const base = baseFalsa();
+    const r = await publicar(cosecha([promocion()], { paginas: paginas(TAMANO_DE_LOTE + 1) }), base.cliente, APLICAR);
+    expect(r.resumen.paginas).toBe(TAMANO_DE_LOTE + 1);
+    expect(base.llamadas.at(-1)).toBe("guardarPaginas");
+    expect(base.lotes.paginas).toEqual([TAMANO_DE_LOTE, 1]);
+    expect(base.paginas.size).toBe(TAMANO_DE_LOTE + 1);
+  });
+
+  it("en modo de prueba no lo escribe (FR-010), pero cuenta lo que escribiría", async () => {
+    const base = baseFalsa();
+    const r = await publicar(cosecha([promocion()], { paginas: paginas(3) }), base.cliente, PRUEBA);
+    expect(r.resumen.paginas).toBe(3);
+    expect(base.paginas.size).toBe(0);
+  });
+
+  it("si el resguardo frena la corrida, tampoco escribe el registro", async () => {
+    const base = baseFalsa(varias(40, "activa").map((p) => fila(p)));
+    await publicar(cosecha(varias(19), { paginas: paginas(3) }), base.cliente, APLICAR);
+    expect(base.paginas.size).toBe(0);
   });
 });
 

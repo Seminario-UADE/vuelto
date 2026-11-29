@@ -2,7 +2,7 @@
  * Publicación en Supabase de lo que cosechó la ingesta (ADR-011, research D1 y D2).
  *
  * Orden: categorías, bancos, capturas crudas y promociones (las promos apuntan a su
- * captura y a su banco). Es idempotente: publicar dos veces lo mismo no cambia nada
+ * captura y a su banco), y al final el registro de páginas (spec 017). Es idempotente: publicar dos veces lo mismo no cambia nada
  * (el trigger de `promociones` no mueve `actualizada_en` si no cambia ningún valor,
  * así la app no vuelve a bajar el corpus). Una captura solo se agrega si el contenido
  * cambió. Una promo de MODO que deja de publicarse se da de baja (`dada_de_baja_en`)
@@ -20,8 +20,8 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORIAS_MODO, fechaArgentina } from "@vuelto/motor";
-import { COLUMNAS_PROMOCION, aFila, comparable } from "./filas.ts";
-import type { FilaEscrita, FilaPromocion } from "./filas.ts";
+import { COLUMNAS_PAGINA, COLUMNAS_PROMOCION, aFila, comparable } from "./filas.ts";
+import type { FilaEscrita, FilaPaginaModo, FilaPromocion } from "./filas.ts";
 import { slugBase } from "./ids.ts";
 import { FUENTE_INGESTA } from "./tipos.ts";
 import type { BancoCatalogo, PromocionIngestada } from "./tipos.ts";
@@ -58,6 +58,10 @@ export interface ClienteBase {
   darDeBaja(ids: string[], cuando: string): Promise<void>;
   /** De estos ids de promoción, los que tienen alguna compra con `fecha >= desde` (FR-018). Solo lee. */
   comprasEnElPeriodo(ids: string[], desde: string): Promise<string[]>;
+  /** El registro de páginas entero (`paginas_modo`, spec 017, FR-005). */
+  leerPaginas(): Promise<FilaPaginaModo[]>;
+  /** Upsert por `slug` de un lote del registro de páginas. */
+  guardarPaginas(filas: FilaPaginaModo[]): Promise<void>;
 }
 
 /** Lo que cosechó una corrida de la ingesta. */
@@ -70,12 +74,19 @@ export interface Cosecha {
   publicables: { promocion: PromocionIngestada; origen: string }[];
   /** Slugs que no se pudieron leer (detalle caído, formato desconocido, no publicable): no se sabe si siguen vigentes, así que sus filas no se tocan. */
   slugsSinDatos: ReadonlySet<string>;
+  /**
+   * Las filas del registro de páginas que cambiaron en la corrida (spec 017, US3); `[]` con la fuente
+   * de la API. Se escriben con lo demás, nunca en modo prueba ni en comparación (FR-010).
+   */
+  paginas: FilaPaginaModo[];
 }
 
 export interface ResumenPublicacion {
   categorias: { insertar: number; actualizar: number };
   bancos: { insertar: number; actualizar: number };
   capturas: { nuevas: number; sinCambios: number };
+  /** Filas del registro de páginas que se escriben (nuevas o cambiadas). */
+  paginas: number;
   promociones: { insertar: number; actualizar: number; reactivar: number; darDeBaja: number; sinCambios: number };
 }
 
@@ -102,6 +113,7 @@ const resumenVacio = (): ResumenPublicacion => ({
   categorias: { insertar: 0, actualizar: 0 },
   bancos: { insertar: 0, actualizar: 0 },
   capturas: { nuevas: 0, sinCambios: 0 },
+  paginas: 0,
   promociones: { insertar: 0, actualizar: 0, reactivar: 0, darDeBaja: 0, sinCambios: 0 },
 });
 
@@ -192,6 +204,7 @@ export async function publicar(
     (f) => !deseadas.has(f.fuente_id) && !cosecha.slugsSinDatos.has(slugBase(f.fuente_id)) && !retenidos.has(slugBase(f.fuente_id)),
   );
   resumen.promociones.darDeBaja = aDarDeBaja.length;
+  resumen.paginas = cosecha.paginas.length;
 
   if (opciones.aplicar) {
     if (categoriasAEscribir.length > 0) await cliente.guardarCategorias(categoriasAEscribir);
@@ -207,6 +220,8 @@ export async function publicar(
     for (const lote of lotes(filas)) await cliente.guardarPromociones(lote);
     const cuando = opciones.ahora();
     for (const lote of lotes(aDarDeBaja.map((f) => f.id))) await cliente.darDeBaja(lote, cuando);
+    // El registro va último: si algo de lo anterior falla, la corrida siguiente vuelve a pedir lo mismo.
+    for (const lote of lotes(cosecha.paginas)) await cliente.guardarPaginas(lote);
   }
   return { ok: true, aplicado: opciones.aplicar, motivo: null, resumen, retenidosPorCompras: [...retenidos].sort() };
 }
@@ -372,6 +387,23 @@ export function crearClienteSupabase(url: string, clave: string): ClienteBase {
       const { data, error } = await supabase.from("compras").select("promocion_id").in("promocion_id", ids).gte("fecha", desde);
       fallar("leer compras del período", error);
       return [...new Set((data ?? []).map((c: { promocion_id: string }) => c.promocion_id))];
+    },
+    async leerPaginas() {
+      const filas: FilaPaginaModo[] = [];
+      for (let desde = 0; ; desde += 1000) {
+        const { data, error } = await supabase
+          .from("paginas_modo")
+          .select(COLUMNAS_PAGINA.join(","))
+          .order("slug")
+          .range(desde, desde + 999);
+        fallar("leer paginas_modo", error);
+        const pagina = (data ?? []) as unknown as FilaPaginaModo[];
+        filas.push(...pagina);
+        if (pagina.length < 1000) return filas;
+      }
+    },
+    async guardarPaginas(filas) {
+      fallar("guardar paginas_modo", (await supabase.from("paginas_modo").upsert(filas, { onConflict: "slug" })).error);
     },
   };
 }

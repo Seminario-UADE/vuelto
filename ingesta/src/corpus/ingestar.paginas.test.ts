@@ -8,7 +8,8 @@ import { cosecharPaginas, filasDeLaCosecha, motivosDeFallaPaginas, slugsActivos 
 import type { BaseParaPaginas } from "./ingestar.ts";
 import { crearClientePaginas } from "./paginas-modo.ts";
 import { AGENTE, leerRobots } from "./robots.ts";
-import { catalogoReal, promocion } from "./test/fabricas.ts";
+import { catalogoReal, filaPaginaModo, promocion } from "./test/fabricas.ts";
+import type { FilaPaginaModo } from "./filas.ts";
 import { aFila } from "./filas.ts";
 import { SLUGS_CON_FIXTURE, archivoDePaginas, fetchDePaginas } from "./test/modo-falso.ts";
 import type { RespuestaFalsa } from "./test/modo-falso.ts";
@@ -21,6 +22,7 @@ function base(filas: ReturnType<typeof aFila>[] = []): BaseParaPaginas {
   return {
     leerBancos: async () => catalogoReal().map((b) => ({ id: b.id, nombre: b.name })),
     leerPromociones: async () => filas,
+    leerPaginas: async () => [],
   };
 }
 const cosechar = (cliente: Parameters<typeof cosecharPaginas>[0], slugs: readonly string[]) => cosecharPaginas(cliente, base(), HOY, { slugs });
@@ -136,11 +138,22 @@ describe("cosecharPaginas (US2): mapeo, capturas y catálogo de la base", () => 
     expect(r.cosecha.publicables.every((p) => p.origen === captura.origen)).toBe(true);
   });
 
-  it("sin lista de slugs, revisa los slugs activos de la base", async () => {
+  it("sin lista de slugs, revisa los slugs activos de la base y descubre con el sitemap (FR-007)", async () => {
     const { cliente, pedidos } = corrida();
     const filas = [aFila(promocion({ fuenteId: "coto-noviembre26" }), "c")];
-    await cosecharPaginas(cliente, base(filas), HOY);
-    expect(pedidos.map((p) => p.url)).toEqual([ROBOTS, "https://www.modo.com.ar/promos/coto-noviembre26"]);
+    const r = await cosecharPaginas(cliente, base(filas), HOY, { barrido: 2 });
+    expect(pedidos.map((p) => p.url)).toEqual([
+      ROBOTS,
+      "https://www.modo.com.ar/sitemap.xml",
+      "https://www.modo.com.ar/promos/sitemap-ai.xml",
+      "https://www.modo.com.ar/promos/coto-noviembre26",
+      // Primera corrida: el sitemap no cuenta como nuevo, entra al barrido por su orden.
+      "https://www.modo.com.ar/promos/2611-comafi-restaurantes-5off",
+      "https://www.modo.com.ar/promos/combustibles-wico-nov26",
+    ]);
+    expect(r.resumen.pedidosPorMotivo).toEqual({ activa: 1, revision: 0, nueva: 0, destacada: 0, barrido: 2 });
+    // sitemap-ai.xml no existe en el fetch falso: queda un aviso y la corrida sigue.
+    expect(r.resumen.avisos.some((a) => a.includes("sitemap-ai.xml"))).toBe(true);
   });
 
   it("una página inexistente no da de baja sus filas (FR-022: hacen falta dos corridas); una terminada sí", async () => {
@@ -167,6 +180,7 @@ describe("cosecharPaginas (US2): mapeo, capturas y catálogo de la base", () => 
     const soloICBC: BaseParaPaginas = {
       leerBancos: async () => catalogoReal().map((b) => ({ id: b.id, nombre: b.name })),
       leerPromociones: async () => [],
+      leerPaginas: async () => [],
     };
     const r = await cosecharPaginas(cliente, soloICBC, HOY, { slugs: ["20-supermercadospetrelli-icbc-ene26", "20-supermercadospetrelli-icbc-ene26"] });
     expect(r.resumen.descartes.no_publicable).toBe(1);
@@ -206,5 +220,77 @@ describe("slugsActivos", () => {
       { ...aFila(promocion({ fuenteId: "vieja-oct25" }), "c"), dada_de_baja_en: "2026-11-01T00:00:00Z" },
     ];
     expect(slugsActivos(filas)).toEqual(["coto-noviembre26", "20-farmaplus-nov26"]);
+  });
+});
+
+describe("cosecharPaginas (US3): descubrimiento y registro de páginas", () => {
+  const SITEMAP = "https://www.modo.com.ar/sitemap.xml";
+  const NO_EXISTE = "no-existe-nov26";
+  const conRegistro = (filas: ReturnType<typeof aFila>[], registro: FilaPaginaModo[]): BaseParaPaginas => ({
+    ...base(filas),
+    leerPaginas: async () => registro,
+  });
+  const activa = (slug: string) => aFila(promocion({ fuenteId: slug }), "c");
+
+  it("la primera corrida registra todo el sitemap: lo leído con su resultado y el resto como vista_sin_leer", async () => {
+    const { cliente } = corrida();
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 0, ahora: "2026-11-28T07:17:00.000Z" });
+    expect(r.cosecha.paginas).toHaveLength(18);
+    const coto = r.cosecha.paginas.find((f) => f.slug === "coto-noviembre26")!;
+    expect(coto).toMatchObject({ resultado: "vigente", ultima_lectura_en: "2026-11-28T07:17:00.000Z", primera_vez_en_sitemap: HOY, orden_en_sitemap: 3 });
+    expect(r.cosecha.paginas.filter((f) => f.resultado === "vista_sin_leer")).toHaveLength(17);
+  });
+
+  it("con --comparar no devuelve registro para escribir (FR-010)", async () => {
+    const { cliente } = corrida();
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 0, comparar: true });
+    expect(r.cosecha.paginas).toEqual([]);
+  });
+
+  it("con registro, una URL nueva del sitemap se pide en esa corrida (escenario 1)", async () => {
+    const primera = await cosecharPaginas(corrida().cliente, base([]), HOY, { barrido: 0 });
+    const sitemap = archivoDePaginas("sitemap.xml").replace(
+      "<url>",
+      "<url><loc>https://www.modo.com.ar/promos/coto-noviembre26-bis</loc></url>\n  <url>",
+    );
+    const { cliente, pedidos } = corrida({ [SITEMAP]: { estado: 200, cuerpo: sitemap } });
+    const r = await cosecharPaginas(cliente, conRegistro([], primera.cosecha.paginas), HOY, { barrido: 0 });
+    expect(r.resumen.pedidosPorMotivo).toMatchObject({ nueva: 1, barrido: 0 });
+    expect(pedidos.map((p) => p.url)).toContain("https://www.modo.com.ar/promos/coto-noviembre26-bis");
+  });
+
+  it("T034: una página inexistente se da de baja recién la segunda corrida seguida (FR-022)", async () => {
+    const filas = [activa(NO_EXISTE)];
+    const primera = await cosecharPaginas(corrida().cliente, base(filas), HOY, { barrido: 0 });
+    expect(primera.cosecha.slugsSinDatos.has(NO_EXISTE)).toBe(true);
+    expect(primera.resumen.inexistentesDadosDeBaja).toEqual([]);
+    const registro = primera.cosecha.paginas;
+    expect(registro.find((f) => f.slug === NO_EXISTE)).toMatchObject({ resultado: "inexistente", inexistente_seguidas: 1 });
+
+    const segunda = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { barrido: 0 });
+    expect(segunda.cosecha.slugsSinDatos.has(NO_EXISTE)).toBe(false);
+    expect(segunda.resumen.inexistentesDadosDeBaja).toEqual([NO_EXISTE]);
+    expect(segunda.cosecha.paginas.find((f) => f.slug === NO_EXISTE)).toMatchObject({ inexistente_seguidas: 2 });
+  });
+
+  it("si entre los dos 404 la página respondió bien, la cuenta vuelve a empezar", async () => {
+    const filas = [activa("coto-noviembre26")];
+    const registro = [filaPaginaModo({ slug: "coto-noviembre26", resultado: "inexistente", inexistente_seguidas: 1 })];
+    const r = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { barrido: 0 });
+    expect(r.resumen.inexistentesDadosDeBaja).toEqual([]);
+    expect(r.cosecha.paginas.find((f) => f.slug === "coto-noviembre26")).toMatchObject({ resultado: "vigente", inexistente_seguidas: 0 });
+  });
+
+  it("un sitemap caído deja un aviso y la corrida sigue con las páginas conocidas", async () => {
+    const { cliente, pedidos } = corrida({ [SITEMAP]: { estado: 503 } });
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 5 });
+    expect(r.lecturas.map((l) => l.slug)).toEqual(["coto-noviembre26"]);
+    expect(r.resumen.avisos.some((a) => a.includes("sitemap.xml"))).toBe(true);
+    expect(pedidos.filter((p) => p.url === SITEMAP).length).toBeGreaterThan(0);
+  });
+
+  it("un 403 en el sitemap frena la corrida", async () => {
+    const { cliente } = corrida({ [SITEMAP]: { estado: 403 } });
+    await expect(cosecharPaginas(cliente, base([]), HOY)).rejects.toThrow(/403/);
   });
 });

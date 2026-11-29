@@ -25,6 +25,9 @@ import { CATEGORIAS_MODO } from "@vuelto/motor";
 import { comparar as compararConLaBase, reporteAMarkdown } from "./comparar.ts";
 import type { ReporteComparacion } from "./comparar.ts";
 import { aFila } from "./filas.ts";
+import { BARRIDO_POR_DEFECTO, actualizarRegistro, inexistentesParaBaja, paginasAPedir } from "./descubrir.ts";
+import type { MotivoDePedido } from "./descubrir.ts";
+import { URL_SITEMAP, URL_SITEMAP_DESTACADAS, bajarSitemap } from "./sitemap.ts";
 import { intentarMapearPagina, opcionesDePagina } from "./mapear-pagina.ts";
 import { ejecutarComoScript, hoyEnArgentina, parsearArgumentos } from "./args.ts";
 import { esObjeto, jsonCanonico } from "./crudo.ts";
@@ -100,7 +103,7 @@ export async function cosechar(
   const idsDeBancos = new Set(bancos.map((b) => b.id));
   const { candidatas, resumen: listado } = await listarCandidatas(cliente, categorias);
 
-  const cosecha: Cosecha = { bancos, capturas: [], publicables: [], slugsSinDatos: new Set() };
+  const cosecha: Cosecha = { bancos, capturas: [], publicables: [], slugsSinDatos: new Set(), paginas: [] };
   const slugsSinDatos = new Set<string>();
   const descartes: Descarte[] = [];
   const resumen: Omit<ResumenCosecha, "descartes" | "detalleDescartes"> = {
@@ -230,7 +233,16 @@ export function informe(resumen: ResumenCosecha, publicacion: ResumenPublicacion
   return { cosecha, publicacion };
 }
 
-export function opcionesDeArgumentos(argv: readonly string[]): { aplicar: boolean; pausaMs: number; fuente: Fuente; comparar: boolean } {
+export interface OpcionesDeLaCorrida {
+  aplicar: boolean;
+  pausaMs: number;
+  fuente: Fuente;
+  comparar: boolean;
+  /** Páginas del barrido lento por corrida (FR-008, FR-009). Solo con `--fuente paginas`. */
+  barrido: number;
+}
+
+export function opcionesDeArgumentos(argv: readonly string[]): OpcionesDeLaCorrida {
   const { valores, banderas } = parsearArgumentos(argv, ["aplicar", "comparar"]);
   const pausaMs = valores["pausa-ms"] === undefined ? PAUSA_POR_DEFECTO_MS : Number(valores["pausa-ms"]);
   if (!Number.isFinite(pausaMs) || pausaMs < 1000) {
@@ -243,7 +255,12 @@ export function opcionesDeArgumentos(argv: readonly string[]): { aplicar: boolea
   const comparar = banderas.includes("comparar");
   if (comparar && fuente !== "paginas") throw new Error("--comparar va solo con --fuente paginas");
   if (comparar && aplicar) throw new Error("--comparar no escribe nada: no se combina con --aplicar");
-  return { aplicar, pausaMs, fuente, comparar };
+  // `--barrido` cambia cuántas páginas suma el barrido, nunca la pausa entre pedidos (FR-009).
+  if (banderas.includes("barrido")) throw new Error("--barrido necesita un número (por ejemplo, --barrido 200)");
+  const barrido = valores.barrido === undefined ? BARRIDO_POR_DEFECTO : Number(valores.barrido);
+  if (!Number.isInteger(barrido) || barrido < 0) throw new Error("--barrido tiene que ser un entero de 0 o más");
+  if (valores.barrido !== undefined && fuente !== "paginas") throw new Error("--barrido va solo con --fuente paginas");
+  return { aplicar, pausaMs, fuente, comparar, barrido };
 }
 
 /** Los slugs de MODO de las filas activas de la base, sin repetir, en orden: los que la fuente de páginas revisa. */
@@ -254,7 +271,7 @@ export function slugsActivos(filas: readonly FilaPromocion[]): string[] {
 }
 
 /** Lo que la fuente de páginas lee de la base para cosechar: el catálogo de bancos (FR-013) y las filas activas. */
-export type BaseParaPaginas = Pick<ClienteBase, "leerBancos" | "leerPromociones">;
+export type BaseParaPaginas = Pick<ClienteBase, "leerBancos" | "leerPromociones" | "leerPaginas">;
 
 export interface ResumenCosechaPaginas {
   paginas: number;
@@ -272,6 +289,21 @@ export interface ResumenCosechaPaginas {
   /** Renglones de entidades y etiquetas que no resolvieron, con cuántas veces aparecieron (FR-013, FR-023). */
   bancosSinResolver: Record<string, number>;
   etiquetasSinResolver: Record<string, number>;
+  /** Cuántas páginas se pidieron por cada motivo de FR-007; `null` si la corrida recibió la lista de slugs. */
+  pedidosPorMotivo: Record<MotivoDePedido, number> | null;
+  /** Slugs que dieron inexistente por segunda corrida seguida: sus filas se dan de baja (FR-022). */
+  inexistentesDadosDeBaja: string[];
+}
+
+export interface OpcionesCosechaPaginas {
+  /** Los slugs a pedir, sin descubrimiento ni sitemap (pruebas y corridas puntuales); `null` para FR-007. */
+  slugs: readonly string[] | null;
+  /** Páginas del barrido lento (FR-008). */
+  barrido: number;
+  /** Modo comparación: el sitemap no cuenta como nuevo y el registro no se escribe. */
+  comparar: boolean;
+  /** Instante ISO de la corrida, para `ultima_lectura_en`. */
+  ahora: string;
 }
 
 export interface CosechaDePaginas {
@@ -292,24 +324,53 @@ const sumar = (cuenta: Record<string, number>, claves: readonly string[]): void 
  * `/promos/` o el sitemap, lanza sin pedir nada más), pide la página de cada slug activo de la base,
  * la mapea con el catálogo de bancos de la base y valida cada promo. No escribe nada.
  *
- * Una página que no se pudo leer, que no existe o que no trae una promo no da de baja sus filas: la
- * baja por inexistencia pide dos corridas seguidas (FR-022) y la lleva el registro de páginas (#180).
+ * Las páginas que pide salen del registro, del sitemap y de las destacadas (FR-007, `descubrir.ts`).
+ * Un sitemap caído deja un aviso y la corrida sigue con las páginas conocidas.
+ *
+ * Una página que no se pudo leer o que no trae una promo no da de baja sus filas. Una que no existe,
+ * tampoco la primera vez: la baja por inexistencia pide dos corridas seguidas (FR-022), y la cuenta
+ * la lleva el registro de páginas, que vuelve en `cosecha.paginas` para que lo escriba `publicar`.
  */
 export async function cosecharPaginas(
   cliente: ClientePaginas,
   base: BaseParaPaginas,
   hoy: string,
-  opciones: { slugs: readonly string[] | null } = { slugs: null },
+  opciones: Partial<OpcionesCosechaPaginas> = {},
 ): Promise<CosechaDePaginas> {
+  const { slugs: listaDeSlugs = null, barrido = BARRIDO_POR_DEFECTO, comparar = false, ahora = `${hoy}T00:00:00.000Z` } = opciones;
   const reglas = await cliente.robots();
   if (!reglas.permitido("/promos/")) throw new Error("robots.txt prohíbe /promos/ para VueltoBot (o no se pudo leer): la corrida se frena sin escribir");
   if (!reglas.permitido(RUTA_SITEMAP)) throw new Error(`robots.txt prohíbe ${RUTA_SITEMAP} para VueltoBot: la corrida se frena sin escribir`);
   const catalogo: BancoCatalogo[] = (await base.leerBancos()).map((b) => ({ id: b.id, name: b.nombre }));
   const idsDeBancos = new Set(catalogo.map((b) => b.id));
-  const slugs = opciones.slugs ?? slugsActivos(await base.leerPromociones());
+  const registro = await base.leerPaginas();
+  const avisosDelDescubrimiento: string[] = [];
+  let sitemap: string[] | null = null;
+  let pedidosPorMotivo: Record<MotivoDePedido, number> | null = null;
+  let slugs: readonly string[];
+  if (listaDeSlugs !== null) {
+    slugs = listaDeSlugs;
+  } else {
+    const activas = slugsActivos(await base.leerPromociones());
+    const bajarSlugs = async (url: string): Promise<string[] | null> => {
+      const bajado = await bajarSitemap(cliente, url);
+      if (!bajado.ok) {
+        avisosDelDescubrimiento.push(bajado.error);
+        return null;
+      }
+      avisosDelDescubrimiento.push(...bajado.avisos);
+      return bajado.slugs;
+    };
+    sitemap = await bajarSlugs(URL_SITEMAP);
+    const destacadas = await bajarSlugs(URL_SITEMAP_DESTACADAS);
+    const descubrimiento = paginasAPedir({ registro, sitemap, destacadas, activas, barrido, comparar });
+    avisosDelDescubrimiento.push(...descubrimiento.avisos);
+    pedidosPorMotivo = descubrimiento.porMotivo;
+    slugs = descubrimiento.pedidos.map((p) => p.slug);
+  }
   const opcionesMapeo = opcionesDePagina({ categorias: CATEGORIAS_MODO.map((c) => c.id), hoy, catalogo });
 
-  const cosecha: Cosecha = { bancos: null, capturas: [], publicables: [], slugsSinDatos: new Set() };
+  const cosecha: Cosecha = { bancos: null, capturas: [], publicables: [], slugsSinDatos: new Set(), paginas: [] };
   const slugsSinDatos = new Set<string>();
   const descartes: Descarte[] = [];
   const motivoPorSlug = new Map<string, string>();
@@ -318,9 +379,11 @@ export async function cosecharPaginas(
     prohibidasPorRobots: [],
     lecturaFallida: [],
     formatoDesconocido: [],
-    avisos: [],
+    avisos: [...avisosDelDescubrimiento],
     bancosSinResolver: {},
     etiquetasSinResolver: {},
+    pedidosPorMotivo,
+    inexistentesDadosDeBaja: [],
   };
   const vistos = new Set<string>();
 
@@ -373,6 +436,13 @@ export async function cosecharPaginas(
       cosecha.publicables.push({ promocion, origen });
     }
   }
+  // El registro: lo que se vio en el sitemap y lo que dijo cada página. Dos lecturas seguidas que
+  // dicen que la página no existe liberan sus filas para la baja (FR-022).
+  const paginas = actualizarRegistro({ registro, sitemap, lecturas, hoy, ahora });
+  const bajas = [...inexistentesParaBaja(paginas, lecturas)].sort();
+  for (const slug of bajas) slugsSinDatos.delete(slug);
+  resumen.inexistentesDadosDeBaja = bajas;
+  cosecha.paginas = comparar ? [] : paginas;
   cosecha.slugsSinDatos = slugsSinDatos;
   return {
     cosecha,
@@ -429,7 +499,7 @@ function avisarFallas(motivos: readonly string[]): void {
   for (const m of motivos) console.log(enActions ? `::error::${m}` : `  ${m}`);
 }
 
-async function mainPaginas(pausaMs: number, aplicar: boolean, comparar: boolean): Promise<void> {
+async function mainPaginas({ pausaMs, aplicar, comparar, barrido }: OpcionesDeLaCorrida): Promise<void> {
   const { url, clave } = leerEntorno(process.env);
   const modo = comparar ? "comparación (no escribe)" : aplicar ? "se va a ESCRIBIR" : "modo de prueba (no escribe)";
   console.log(`Base: ${new URL(url).host} — fuente páginas públicas, ${modo}`);
@@ -441,7 +511,11 @@ async function mainPaginas(pausaMs: number, aplicar: boolean, comparar: boolean)
     esperar: (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
     hoy: hoyEnArgentina(),
   });
-  const { cosecha, resumen, motivoPorSlug } = await cosecharPaginas(cliente, clienteBase, hoyEnArgentina());
+  const { cosecha, resumen, motivoPorSlug } = await cosecharPaginas(cliente, clienteBase, hoyEnArgentina(), {
+    barrido,
+    comparar,
+    ahora: new Date().toISOString(),
+  });
   for (const d of resumen.detalleDescartes) console.log(`  descartada\t${d.slug}\t${d.motivo}${d.detalle === null ? "" : `\t${d.detalle}`}`);
   const sinDetalle: Partial<ResumenCosechaPaginas> = { ...resumen };
   delete sinDetalle.detalleDescartes;
@@ -466,9 +540,10 @@ async function mainPaginas(pausaMs: number, aplicar: boolean, comparar: boolean)
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const { aplicar, pausaMs, fuente, comparar } = opcionesDeArgumentos(argv);
+  const opciones = opcionesDeArgumentos(argv);
+  const { aplicar, pausaMs, fuente } = opciones;
   // Con la fuente de páginas nunca se crea el cliente de la API (FR-001: no es respaldo).
-  if (fuente === "paginas") return mainPaginas(pausaMs, aplicar, comparar);
+  if (fuente === "paginas") return mainPaginas(opciones);
   // El entorno y el acceso a la base se prueban antes de pedir nada a MODO: sin credenciales que
   // sirvan no tiene sentido bajar cientos de detalles.
   const { url, clave } = leerEntorno(process.env);

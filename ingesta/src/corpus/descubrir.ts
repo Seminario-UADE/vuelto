@@ -80,7 +80,9 @@ function compararParaBarrido(a: Candidata, b: Candidata): number {
   if (alFinal(a) !== alFinal(b)) return alFinal(a) - alFinal(b);
   const nunca = (c: Candidata): number => (c.ultima_lectura_en === null ? 0 : 1);
   if (nunca(a) !== nunca(b)) return nunca(a) - nunca(b);
-  if (a.ultima_lectura_en !== b.ultima_lectura_en) return (a.ultima_lectura_en ?? "") < (b.ultima_lectura_en ?? "") ? -1 : 1;
+  // Como instantes, no como texto: Supabase devuelve `…+00:00` y la corrida escribe `….000Z`.
+  const leida = (c: Candidata): number => (c.ultima_lectura_en === null ? 0 : Date.parse(c.ultima_lectura_en));
+  if (leida(a) !== leida(b)) return leida(a) - leida(b);
   const orden = (c: Candidata): number => c.orden_en_sitemap ?? Number.MAX_SAFE_INTEGER;
   if (orden(a) !== orden(b)) return orden(a) - orden(b);
   return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;

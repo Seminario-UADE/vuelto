@@ -125,6 +125,14 @@ describe("paginasAPedir (FR-007)", () => {
     expect(slugs(paginasAPedir(entrada({ registro, sitemap, barrido: 2 })))).toEqual(["nunca-1", "nunca-2"]);
   });
 
+  it("compara las lecturas como instantes aunque vengan en formatos distintos", () => {
+    const registro = [
+      fila("tarde", { resultado: "terminada", ultima_lectura_en: "2026-06-01T10:00:00.000Z" }),
+      fila("temprano", { resultado: "terminada", ultima_lectura_en: "2026-06-01T09:00:00+00:00" }),
+    ];
+    expect(slugs(paginasAPedir(entrada({ registro, barrido: 2 })))).toEqual(["temprano", "tarde"]);
+  });
+
   it("escenario 5: con todo leído, el barrido vuelve a empezar por la lectura más vieja (que fue la más reciente del sitemap)", () => {
     const registro = ["a", "b", "c"].map((slug, i) =>
       fila(slug, { resultado: "terminada", orden_en_sitemap: i, ultima_lectura_en: `2026-06-0${i + 1}T07:00:00Z` }),

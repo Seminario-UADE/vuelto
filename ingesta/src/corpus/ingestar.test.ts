@@ -190,6 +190,7 @@ describe("codigoDeSalida", () => {
       categorias: { insertar: 0, actualizar: 0 },
       bancos: { insertar: 0, actualizar: 0 },
       capturas: { nuevas: 5, sinCambios: 10 },
+      paginas: 0,
       promociones: { insertar: 51, actualizar: 2, reactivar: 0, darDeBaja: 1, sinCambios: 3100 },
     },
   };
@@ -239,11 +240,11 @@ describe("codigoDeSalida", () => {
 
 describe("opcionesDeArgumentos", () => {
   it("por defecto no escribe y usa la pausa de 1,2 s", () => {
-    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200, fuente: "api", comparar: false });
+    expect(opcionesDeArgumentos([])).toEqual({ aplicar: false, pausaMs: 1200, fuente: "api", comparar: false, barrido: 200 });
   });
 
   it("lee --aplicar y una pausa propia", () => {
-    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000, fuente: "api", comparar: false });
+    expect(opcionesDeArgumentos(["--aplicar", "--pausa-ms", "2000"])).toEqual({ aplicar: true, pausaMs: 2000, fuente: "api", comparar: false, barrido: 200 });
   });
 
   it("una pausa menor a 1000 ms es un error (RNF-13)", () => {
@@ -253,7 +254,7 @@ describe("opcionesDeArgumentos", () => {
   it("--fuente elige entre api (por defecto) y paginas (spec 017)", () => {
     expect(opcionesDeArgumentos(["--fuente", "api"]).fuente).toBe("api");
     expect(opcionesDeArgumentos(["--fuente", "paginas"]).fuente).toBe("paginas");
-    expect(opcionesDeArgumentos(["--fuente=paginas", "--pausa-ms", "1500"])).toEqual({ aplicar: false, pausaMs: 1500, fuente: "paginas", comparar: false });
+    expect(opcionesDeArgumentos(["--fuente=paginas", "--pausa-ms", "1500"])).toEqual({ aplicar: false, pausaMs: 1500, fuente: "paginas", comparar: false, barrido: 200 });
   });
 
   it("una fuente desconocida es un error", () => {
@@ -269,5 +270,15 @@ describe("opcionesDeArgumentos", () => {
     expect(opcionesDeArgumentos(["--fuente", "paginas", "--comparar"])).toMatchObject({ fuente: "paginas", comparar: true, aplicar: false });
     expect(() => opcionesDeArgumentos(["--comparar"])).toThrow(/solo con --fuente paginas/);
     expect(() => opcionesDeArgumentos(["--fuente", "paginas", "--comparar", "--aplicar"])).toThrow(/no se combina con --aplicar/);
+  });
+
+  it("--barrido cambia el lote del barrido lento (FR-009), sin tocar la pausa", () => {
+    expect(opcionesDeArgumentos(["--fuente", "paginas", "--barrido", "5000"])).toMatchObject({ barrido: 5000, pausaMs: 1200 });
+    expect(opcionesDeArgumentos(["--fuente", "paginas", "--barrido=0"])).toMatchObject({ barrido: 0 });
+    for (const malo of ["-1", "1.5", "muchas"]) {
+      expect(() => opcionesDeArgumentos(["--fuente", "paginas", `--barrido=${malo}`]), malo).toThrow(/entero de 0 o más/);
+    }
+    expect(() => opcionesDeArgumentos(["--fuente", "paginas", "--barrido"])).toThrow(/necesita un número/);
+    expect(() => opcionesDeArgumentos(["--barrido", "10"])).toThrow(/solo con --fuente paginas/);
   });
 });
