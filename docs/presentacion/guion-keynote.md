@@ -148,9 +148,10 @@ Segundo momento: ya pagué, y la guardo.
 
 > **Sobre las capturas.** Las de las partes 1 y 2 son del 29/11 con la cuenta de prueba: una
 > compra previa en Osaka ($90.000 con Macro) deja casi sin tope al 30%. Las del grupo son del
-> 17/11, con la función del grupo corriendo en local: `recomendar-grupo` todavía **no está
-> desplegada en la base alojada** (responde 404), así que en vivo, contra la alojada, el grupo
-> falla. Si el jurado pide verlo en el celular, mostrar las partes 1 y 2.
+> 17/11, con dos cuentas vinculadas y la función del grupo corriendo en local. `recomendar-grupo`
+> está desplegada en la base alojada desde el 29/11: en el celular funciona. En la versión web
+> falla hasta que se vuelva a desplegar con el arreglo de CORS (#190). Para mostrar el grupo en
+> vivo hace falta una cuenta con un contacto vinculado (o agregar a alguien «sin cuenta en Vuelto»).
 
 ## 4 · Arquitectura — Agustín (1:20)
 
