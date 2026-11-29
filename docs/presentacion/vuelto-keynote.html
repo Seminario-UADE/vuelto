@@ -111,6 +111,27 @@
   .split { display: grid; grid-template-columns: 1fr auto; gap: 80px; align-items: center; height: 100%; }
   .slide.phone-slide { padding-top: 46px; padding-bottom: 46px; }
 
+  /* === DEMO PASO A PASO (parte 4): cada → muestra el toque y después la pantalla que sigue === */
+  .demo-n { font-size: 120px; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--vuelto-night); margin-bottom: 14px; }
+  .demo-phone { overflow: hidden; }
+  .demo-phone .shot { position: absolute; left: 9px; top: 9px; opacity: 0; transition: opacity .35s var(--ease); }
+  .demo-phone .shot.on { opacity: 1; }
+  .demo-phone .tap { position: absolute; z-index: 3; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    background: rgba(155,216,174,.45); box-shadow: 0 0 0 3px #9BD8AE, 0 0 0 10px rgba(155,216,174,.18); opacity: 0; pointer-events: none; }
+  .demo-phone .tap.hint { opacity: .9; animation: tap-hint 1.6s ease-in-out infinite; }
+  .demo-phone .tap.go { opacity: 1; animation: tap-go .5s var(--ease) forwards; }
+  @keyframes tap-hint { 0%, 100% { transform: scale(.85); } 50% { transform: scale(1.05); } }
+  @keyframes tap-go { 0% { transform: scale(1.1); } 45% { transform: scale(.7); background: rgba(155,216,174,.85); } 100% { transform: scale(1.6); opacity: 0; } }
+  .pasos { list-style: none; margin-top: 30px; display: grid; gap: 12px; }
+  .pasos li { display: flex; align-items: center; gap: 16px; font-size: 23px; line-height: 1.25; color: var(--ink-3); transition: color .3s var(--ease), opacity .3s var(--ease); }
+  .pasos li b { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--rule); color: var(--ink-3); }
+  .pasos li.ya { color: var(--ink-2); }
+  .pasos li.ahora { color: var(--ink); font-weight: 600; }
+  .pasos li.ahora b { background: var(--vuelto); box-shadow: none; color: #fff; }
+  .pasos li.off { opacity: .45; }
+  .pasos-nota b { color: var(--vuelto); font-weight: 600; }
+  .pasos-nota { margin-top: 26px; font-size: 18px; line-height: 1.45; color: var(--ink-3); max-width: 520px; }
+
   /* === STORYTELLING === */
   .waffle { display: grid; grid-template-columns: repeat(17, 34px); gap: 10px; }
   .waffle i { width: 34px; height: 34px; border-radius: 10px; background: var(--ink); }
@@ -248,6 +269,8 @@
     svg.dia .flow { display: none; }
     .slide.video video { display: none; }
     .slide.video .print-only { display: flex; }
+    .demo-phone .shot { opacity: 0 !important; } .demo-phone .shot.last { opacity: 1 !important; } .demo-phone .tap { display: none; }
+    .pasos li { color: var(--ink) !important; opacity: 1 !important; }
     .slide.sin-demo .demo-falta { display: none; }
     /* Las sombras grandes se imprimen como un rectángulo gris: en papel, solo el contorno */
     .phone { box-shadow: 0 0 0 1.5px #2A3A35 !important; }
@@ -341,68 +364,98 @@ Vuelto hace dos cosas. Te dice con qué medio pagar esa compra, cruzando las tar
     <p class="src">Para quien paga con varias tarjetas y billeteras. Sin conectar el banco.</p>
     <aside class="notes">0:20
 ¿Por qué nos elegirían? Las apps de promos te dan una lista y te dejan el trabajo a vos. Vuelto te da una respuesta: pagá con esta tarjeta, te vuelven $8.000.
-Jesús les muestra cómo se usa.</aside>
+Santiago les muestra cómo se usa.</aside>
   </section>
 
-  <!-- ===== 3 · UX/UI · Jesús · 60 s ===== -->
-  <section class="slide phone-slide" data-part="3" data-title="UX · sin cuenta">
+  <!-- ===== 3 · EXPERIENCIA Y DEMO DEL MVP · Santiago · 160 s =====
+       La parte de UX/UI va dentro de la demo: cada decisión de interfaz se cuenta sobre la pantalla
+       que la muestra (notas «DECISIÓN DE UX»), sin slides aparte que repitan las capturas.
+       La app real, paso a paso: cada → muestra el toque (el círculo) sobre la pantalla actual y
+       después la pantalla que sigue. Capturas de la app web contra la base alojada, el 29/11/2026
+       (assets/demo/). Las del grupo son del 17/11, con la función del grupo corriendo en local. -->
+  <section class="slide dark center demo-div" data-part="4" data-title="Demo · 1 de 3">
+    <div class="mid">
+      <div class="eyebrow r">La app funcionando · 1 de 3</div>
+      <div class="demo-n r" style="--i:1">01</div>
+      <h2 class="lg r" style="--i:2">Simular la compra</h2>
+      <p class="sub r" style="--i:3">Estoy por pagar: ¿con qué tarjeta?</p>
+    </div>
+    <aside class="notes">SANTIAGO · EXPERIENCIA Y DEMO 2:40 en total, ~0:10 acá
+Gracias, Joaquín. Les muestro la app real, con las promociones que nuestra ingesta baja todos los días, y de paso las decisiones de interfaz que tomamos. Son tres momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.</aside>
+  </section>
+  <section class="slide phone-slide demo-slide" data-part="4" data-steps="6" data-title="Demo · Simular la compra">
     <div class="split">
       <div>
-        <div class="eyebrow r">Experiencia · 1 de 3</div>
-        <h2 class="md r" style="--i:1">Se prueba sin crear una cuenta.</h2>
-        <p class="sub r" style="--i:2">Elegís tus tarjetas y ya ves con qué pagar. La cuenta llega al final, para guardar.</p>
+        <div class="eyebrow r">Demo · 1 de 3</div>
+        <h2 class="md r" style="--i:1">Simular la compra</h2>
+        <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Toco «Con qué pago»</span></li><li data-s="2"><b>2</b><span>Busco el comercio</span></li><li data-s="3"><b>3</b><span>Elijo Osaka</span></li><li data-s="4"><b>4</b><span>Pongo el monto: $40.000</span></li><li data-s="5"><b>5</b><span>Una respuesta: Macro, 20%, ≈$8.000</span></li><li data-s="6"><b>6</b><span>¿Y el 30%? Casi sin tope</span></li></ol>
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> una pregunta, una respuesta. Lo que conviene, arriba y grande; las otras opciones, abajo.</p>
       </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/primera-respuesta.jpg" alt="Primera respuesta sin cuenta: te conviene Galicia Visa crédito en COTO"></div>
+      <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="16.3,36.1" src="assets/demo/a1-inicio.jpg" alt="Toco «Con qué pago»"><img class="shot" data-k="1" data-tap="50,18.7" src="assets/demo/a2-comercio.jpg" alt="Busco el comercio"><img class="shot" data-k="2" data-tap="50,37.4" src="assets/demo/a3-buscar.jpg" alt="Elijo Osaka"><img class="shot" data-k="3" data-tap="50,95.3" src="assets/demo/a4-monto.jpg" alt="Pongo el monto: $40.000"><img class="shot" data-k="4" data-tap="43.5,71.6" src="assets/demo/a5-recomendacion.jpg" alt="Una respuesta: Macro, 20%, ≈$8.000"><img class="shot last" data-k="5" src="assets/demo/a6-otras.jpg" alt="¿Y el 30%? Casi sin tope"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">JESÚS · 0:20
-Gracias, Joaquín. Tomamos tres decisiones de interfaz. La primera: se prueba sin crear una cuenta. Elegís tus tarjetas y ya ves con qué pagar; la cuenta se pide al final, cuando querés guardar. Así bajamos la barrera de entrada.</aside>
+    <aside class="notes">~0:55 · cada → muestra el toque y la pantalla que sigue
+1 Estoy en la pantalla de inicio. Arriba, lo que me devolvieron este mes; abajo, el tope que me queda. Este mes ya usé casi todo el tope de una promo de Macro. Toco «Con qué pago»: es la acción principal, la primera y la más grande.
+2 Busco el comercio…
+3 …estoy en Osaka.
+4 Pongo lo que voy a pagar: $40.000.
+5 Y Vuelto me da una sola respuesta: pagá con Macro, al 20%; te vuelven unos $8.000. DECISIÓN DE UX: una pregunta, una respuesta. Arriba y grande lo que conviene; las otras opciones quedan abajo, para quien las quiera ver.
+6 ¿Por qué no el 30%, que es más? Porque a esa promo le quedan unos $3.000 de tope: ya la usé este mes. Ninguna lista de promos te dice esto. Y se calcula en el celular, sin red.</aside>
   </section>
-
-  <section class="slide phone-slide" data-part="3" data-title="UX · una respuesta">
+  <section class="slide dark center demo-div" data-part="4" data-title="Demo · 2 de 3">
+    <div class="mid">
+      <div class="eyebrow r">La app funcionando · 2 de 3</div>
+      <div class="demo-n r" style="--i:1">02</div>
+      <h2 class="lg r" style="--i:2">Guardar la compra</h2>
+      <p class="sub r" style="--i:3">Pagué: la confirmo y el tope se actualiza.</p>
+    </div>
+    <aside class="notes">~0:05
+Segundo momento: ya pagué, y la guardo.</aside>
+  </section>
+  <section class="slide phone-slide demo-slide" data-part="4" data-steps="5" data-title="Demo · Guardar la compra">
     <div class="split">
       <div>
-        <div class="eyebrow r">Experiencia · 2 de 3</div>
-        <h2 class="md r" style="--i:1">Una pregunta.<br>Una respuesta.</h2>
-        <p class="sub r" style="--i:2">Comercio y monto: qué medio usar y cuánto vuelve. Las otras opciones quedan abajo.</p>
+        <div class="eyebrow r">Demo · 2 de 3</div>
+        <h2 class="md r" style="--i:1">Guardar la compra</h2>
+        <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Queda pendiente: todavía no cuenta</span></li><li data-s="2"><b>2</b><span>La confirmo: comercio, monto y medio</span></li><li data-s="3"><b>3</b><span>Guardada: me vuelven ≈$8.000</span></li><li data-s="4"><b>4</b><span>El tope se actualiza: ≈$15.000</span></li><li data-s="5"><b>5</b><span>Cada tope, con su base</span></li></ol>
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> no cuenta hasta que la confirmás, y el tope siempre es un «≈» con su base. También se puede escanear el ticket: la foto no se guarda.</p>
       </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/recomendacion.jpg" alt="Recomendación: Galicia Visa crédito, te devuelven aproximadamente $8.000"></div>
+      <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="50,88.6" src="assets/demo/b1-pendiente.jpg" alt="Queda pendiente: todavía no cuenta"><img class="shot" data-k="1" data-tap="50,95.3" src="assets/demo/b2-revisa.jpg" alt="La confirmo: comercio, monto y medio"><img class="shot" data-k="2" data-tap="50,95.3" src="assets/demo/b3-guardada.jpg" alt="Guardada: me vuelven ≈$8.000"><img class="shot" data-k="3" data-tap="50,50.7" src="assets/demo/b4-inicio.jpg" alt="El tope se actualiza: ≈$15.000"><img class="shot last" data-k="4" src="assets/demo/b5-topes.jpg" alt="Cada tope, con su base"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">0:20
-La segunda: una pregunta, una respuesta. Ponés el comercio y el monto, y la pantalla te dice qué medio usar y cuánto vuelve. Arriba y grande, la respuesta; las otras opciones quedan abajo, para quien las quiera ver.</aside>
+    <aside class="notes">~0:45
+1 Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la confirme. DECISIÓN DE UX: nunca contamos lo que no pagaste. Puedo escanear el ticket o cargarla.
+2 Reviso lo que se guarda: comercio, monto, fecha y medio. Si escaneo el ticket, estos datos los llena la lectura, y la foto no se guarda. Guardo.
+3 Guardada: me van a devolver unos $8.000, y en Macro me quedan unos $12.000 de tope.
+4 Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000. DECISIÓN DE UX: el tope siempre como estimado, con «≈» y según cuántas compras. Preferimos un estimado honesto a una sorpresa a fin de mes.
+5 Y cada tope muestra en qué compras se basa: este, según una compra de noviembre.</aside>
   </section>
-
-  <section class="slide phone-slide" data-part="3" data-title="UX · el tope">
+  <section class="slide dark center demo-div" data-part="4" data-title="Demo · 3 de 3">
+    <div class="mid">
+      <div class="eyebrow r">La app funcionando · 3 de 3</div>
+      <div class="demo-n r" style="--i:1">03</div>
+      <h2 class="lg r" style="--i:2">Pagar entre varios</h2>
+      <p class="sub r" style="--i:3">Somos dos: ¿quién conviene que pague?</p>
+    </div>
+    <aside class="notes">~0:05
+Último momento: pagamos entre varios.</aside>
+  </section>
+  <section class="slide phone-slide demo-slide" data-part="4" data-steps="4" data-title="Demo · Pagar entre varios">
     <div class="split">
       <div>
-        <div class="eyebrow r">Experiencia · 3 de 3</div>
-        <h2 class="md r" style="--i:1">El tope, siempre con su base.</h2>
-        <p class="sub r" style="--i:2">Nunca una cifra falsamente precisa: un «≈», y en cuántas compras se basa.</p>
+        <div class="eyebrow r">Demo · 3 de 3</div>
+        <h2 class="md r" style="--i:1">Pagar entre varios</h2>
+        <ol class="pasos r" style="--i:2"><li data-s="1"><b>1</b><span>Mis contactos en Vuelto</span></li><li data-s="2"><b>2</b><span>Invito con un QR o un link</span></li><li data-s="3"><b>3</b><span>Armamos la compra: $40.000, dos</span></li><li data-s="4"><b>4</b><span>Conviene que pague yo: ≈$8.000</span></li></ol>
+        <p class="pasos-nota r" style="--i:3"><b>Decisión de UX:</b> cada uno ve solo el nombre y el medio que conviene, nunca las compras del otro.</p>
       </div>
-      <div class="phone r" style="--i:1"><img src="assets/capturas/topes.jpg" alt="Tus topes: estimado, con las compras en que se basa"></div>
+      <div class="phone demo-phone r" style="--i:1"><img class="shot" data-k="0" data-tap="50,35.5" src="assets/demo/c-grupo-contactos.jpg" alt="Mis contactos en Vuelto"><img class="shot" data-k="1" src="assets/demo/c-grupo-invitar.jpg" alt="Invito con un QR o un link"><img class="shot" data-k="2" data-tap="50,95.3" src="assets/demo/c-grupo-armar.jpg" alt="Armamos la compra: $40.000, dos"><img class="shot last" data-k="3" src="assets/demo/c-grupo-resultado.jpg" alt="Conviene que pague yo: ≈$8.000"><i class="tap" aria-hidden="true"></i></div>
     </div>
-    <aside class="notes">0:20
-La tercera: el tope, siempre con su base. No mostramos una cifra falsamente precisa: decimos «aproximadamente» y en cuántas compras se basa. Preferimos un estimado honesto a una sorpresa a fin de mes. Ahora, la app funcionando.</aside>
+    <aside class="notes">~0:35 · capturas del 17/11, con dos cuentas vinculadas (la función está desplegada desde el 29/11)
+1 Vuelto también decide en grupo. Lucía es mi contacto. DECISIÓN DE UX: solo ve mi nombre y qué medio me conviene, nunca mis compras.
+2 A alguien nuevo lo invito con un QR o un link.
+3 Armamos la compra: $40.000, entre los dos.
+4 Y Vuelto mira los topes de los dos y dice quién conviene que pague: yo, con unos $8.000 de reintegro, y cada uno pone su parte. Le paso a Agustín, que les cuenta cómo funciona por dentro.</aside>
   </section>
 
-  <!-- ===== 4 · DEMO DEL MVP · Jesús · 100 s ===== -->
-  <section class="slide video" data-part="4" data-title="Demo del MVP" id="slide-demo">
-    <video id="demo" muted playsinline preload="auto" src="entrega/Startup_DemoMVP.mp4"></video>
-    <div class="demo-clock" id="demo-clock">1:40</div>
-    <div class="demo-falta">
-      <h2>Falta la grabación real del MVP</h2>
-      <p>Guardarla como <code>docs/presentacion/entrega/Startup_DemoMVP.mp4</code>: captura de pantalla de la app funcionando, sin voz, de 100 s como máximo. La guía no acepta animaciones, prototipos ni video generado con IA.</p>
-    </div>
-    <div class="print-only"><h2>Demo del MVP · 100 s</h2><p>Grabación real de la app, narrada en vivo</p></div>
-    <aside class="notes">JESÚS · 1:40 · [Espacio para dar play; narrar en vivo. PENDIENTE: ajustar los segundos a la grabación.]
-0:00 Esta es la app real, con las promociones que nuestra ingesta baja todos los días. Arranco sin cuenta: elijo mis tarjetas.
-0:12 Es martes y estoy en Natural Life. Elijo el comercio y pongo $40.000.
-0:28 Acá está lo interesante. Hay una promo del 25%, pero a su tope le queda poco: ya la usé este mes. Entonces Vuelto me recomienda la del 20%, que me devuelve más. Esto no lo hace ninguna lista de promos, y se calcula en el celular, sin red.
-0:50 Toco «voy a pagar». La compra queda pendiente: no cuenta en el tope hasta que la confirme.
-1:04 Saco la foto del ticket. La foto no se guarda: se lee y se descarta. La app me muestra lo que leyó —comercio, monto y medio— y yo lo confirmo.
-1:26 Y el tope se actualiza: cuánto me queda, estimado, y en qué compras se basa. Le paso a Agustín, que les cuenta cómo funciona por dentro.</aside>
-  </section>
-
-  <!-- ===== 5 · ARQUITECTURA · Agustín · 80 s ===== -->
+  <!-- ===== 4 · ARQUITECTURA · Agustín · 80 s ===== -->
   <section class="slide steps center" data-part="5" data-steps="4" data-title="Arquitectura">
     <div class="eyebrow r">Por dentro</div>
     <h2 class="md r" style="--i:1">El motor corre en tu celular. <span class="muted">Sin red.</span></h2>
@@ -442,7 +495,7 @@ La tercera: el tope, siempre con su base. No mostramos una cifra falsamente prec
       </g>
     </svg>
     <aside class="notes">AGUSTÍN · 1:00 en 4 pasos
-1 (0:20) Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
+1 (0:20) Gracias, Santiago. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
 2 (0:15) La app, hecha en Expo, sincroniza esas promos y corre el motor de reglas en el celular. Por eso responde sin red, y siempre igual para los mismos datos.
 3 (0:10) La foto del ticket va a una Edge Function que la lee con Groq. Lee, no decide.
 4 (0:10) Y el gasto en grupo es otra Edge Function, con el mismo motor.</aside>
@@ -462,7 +515,7 @@ Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin depe
 [recortable] Y la seguridad está desde la tabla: cada tabla nace con sus reglas de acceso, y las claves de los servicios nunca viajan al celular.</aside>
   </section>
 
-  <!-- ===== 6 · IA · Santiago · 70 s ===== -->
+  <!-- ===== 6 · IA · Jesús · 70 s ===== -->
   <section class="slide center" data-part="6" data-title="IA en el producto">
     <div class="eyebrow r">IA en el producto</div>
     <h2 class="md r" style="--i:1">La IA lee el ticket.<br><span class="v">Nunca decide con qué pagar.</span></h2>
@@ -480,7 +533,7 @@ Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin depe
       </dl>
     </div>
     <div class="facts r" style="--i:5"><span>Groq · qwen3.8-27b · esquema estricto</span><span>5 de 5 tickets reales en monto, fecha y comercio</span><span>Lo que no está, vuelve vacío</span><span>La foto no se guarda</span></div>
-    <aside class="notes">SANTIAGO · 0:40
+    <aside class="notes">JESÚS · 0:40
 Gracias, Agustín. La inteligencia artificial tiene un lugar acotado en el producto: leer el ticket. Usamos Groq, con el modelo qwen3.8-27b, y la respuesta está atada a un esquema: monto, fecha, comercio y medio de pago. Lo que el ticket no dice vuelve vacío, nunca inventado.
 Lo medimos con cinco tickets reales: acertó monto, fecha y comercio en los cinco. Es una muestra chica, y lo decimos así. También encontramos límites: [recortable] al principio leía la razón social en vez del nombre del local, y una vez dejó ver el nombre de un mozo; ajustamos la instrucción. El usuario siempre confirma, y la IA nunca decide con qué pagar.</aside>
   </section>
@@ -498,7 +551,7 @@ Lo medimos con cinco tickets reales: acertó monto, fecha y comercio en los cinc
 Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creemos a la IA: hay 1804 tests y 7 chequeos automáticos antes de cada cambio, y cada pull request lo revisa una persona. Registramos 78 sesiones de trabajo con IA, con sus errores. El alcance y la arquitectura los decide el equipo, por escrito.</aside>
   </section>
 
-  <!-- ===== 7 · CIERRE BILINGÜE · Santiago · 60 s ===== -->
+  <!-- ===== 7 · CIERRE BILINGÜE · Jesús · 60 s ===== -->
   <section class="slide center" data-part="7" data-title="Cierre · español">
     <div class="eyebrow r">Español</div>
     <h2 class="md r" style="--i:1">Funciona hoy.<br><span class="v">Falta probarlo con más gente.</span></h2>
@@ -508,7 +561,7 @@ Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creem
       <div class="r" style="--i:4"><div class="k">Sigue</div><ul><li>Más usuarios</li><li>La letra chica con IA</li><li>Más bancos y billeteras</li></ul></div>
     </div>
     <p class="src">Encuesta propia, 51 respuestas · ingesta del 17/11 · docs/product/precision-extractor.md</p>
-    <aside class="notes">SANTIAGO · 0:30
+    <aside class="notes">JESÚS · 0:30
 Hoy Vuelto es un MVP que funciona. Validamos el problema: el 98% lo vivió. La app baja más de 3000 promociones reales todos los días, sin que nadie las cargue. Aprendimos que el tope es lo que nadie ve, y que un estimado con su base vale más que una cifra exacta falsa. Lo que sigue: probarlo con más usuarios, leer la letra chica con IA y sumar bancos y billeteras.
 Pero esto recién empieza…</aside>
   </section>
@@ -552,21 +605,20 @@ Pay smart. Get it back. Thank you!
 
 <script>
 (function () {
-  /* === DATOS DE LAS PARTES (guía UADE: 7 partes, 8:00) === */
+  /* === DATOS DE LAS PARTES (guía UADE: 8:00; UX/UI va dentro de la demo). La clave es interna (data-part) === */
   var PARTS = {
     0: { name: 'Comercial', who: 'Se proyecta', secs: 0 },
     1: { name: '1 · Storytelling', who: 'Joaquín', secs: 50 },
     2: { name: '2 · Producto y valor', who: 'Joaquín', secs: 60 },
-    3: { name: '3 · Experiencia UX/UI', who: 'Jesús', secs: 60 },
-    4: { name: '4 · Demo del MVP', who: 'Jesús', secs: 100 },
-    5: { name: '5 · Arquitectura', who: 'Agustín', secs: 80 },
-    6: { name: '6 · Inteligencia artificial', who: 'Santiago', secs: 70 },
-    7: { name: '7 · Cierre bilingüe', who: 'Santiago', secs: 60 }
+    4: { name: '3 · Experiencia y demo del MVP', who: 'Santiago', secs: 160 },
+    5: { name: '4 · Arquitectura', who: 'Agustín', secs: 80 },
+    6: { name: '5 · Inteligencia artificial', who: 'Jesús', secs: 70 },
+    7: { name: '6 · Cierre bilingüe', who: 'Jesús', secs: 60 }
   };
   var isPresenter = /[?&]presentador/.test(location.search);
   var slides = Array.prototype.slice.call(document.querySelectorAll('.stage > .slide'));
   var stage = document.getElementById('stage');
-  var cur = -1, step = 0;
+  var cur = -1, step = 0, lastCur = -1, lastStep = 0;
   var total = slides.length;
 
   function stepsOf(i) { return parseInt(slides[i].getAttribute('data-steps') || '1', 10); }
@@ -589,16 +641,35 @@ Pay smart. Get it back. Thank you!
   /* === VIDEOS === */
   function videoOf(i) { return slides[i] && slides[i].querySelector('video'); }
   function toggleVideo(v) { if (!v) return; if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
-  var demo = document.getElementById('demo'), demoSlide = document.getElementById('slide-demo'), demoClock = document.getElementById('demo-clock');
-  demo.addEventListener('error', function () { demoSlide.classList.add('sin-demo'); });
-  demo.addEventListener('loadeddata', function () { demoSlide.classList.remove('sin-demo'); });
-  demo.addEventListener('timeupdate', function () { var left = 100 - Math.floor(demo.currentTime); demoClock.textContent = fmt(left); demoClock.classList.toggle('over', left < 0); });
-  demo.addEventListener('click', function () { toggleVideo(demo); });
 
   /* === ESTADO DE UNA SLIDE (pasos del diagrama) === */
   function paintSteps(el, st) {
     var parts = el.querySelectorAll('[data-s]');
     for (var k = 0; k < parts.length; k++) parts[k].classList.toggle('off', parseInt(parts[k].getAttribute('data-s'), 10) > st + 1);
+  }
+
+  /* === DEMO PASO A PASO: muestra el toque sobre la pantalla actual y después cambia === */
+  var demoTimer = null;
+  function placeTap(tap, img) {
+    var xy = (img.getAttribute('data-tap') || '').split(',');
+    tap.style.left = (9 + 282 * parseFloat(xy[0]) / 100) + 'px';
+    tap.style.top = (9 + 610 * parseFloat(xy[1]) / 100) + 'px';
+  }
+  function paintDemo(el, st, forward) {
+    var shots = el.querySelectorAll('.shot'), tap = el.querySelector('.tap'), lis = el.querySelectorAll('.pasos li');
+    if (!shots.length) return;
+    clearTimeout(demoTimer);
+    function show(k) {
+      for (var i = 0; i < shots.length; i++) shots[i].classList.toggle('on', i === k);
+      for (var j = 0; j < lis.length; j++) { lis[j].classList.toggle('ahora', j === k); lis[j].classList.toggle('ya', j < k); }
+      tap.className = 'tap';
+      if (shots[k].hasAttribute('data-tap')) { placeTap(tap, shots[k]); demoTimer = setTimeout(function () { tap.className = 'tap hint'; }, 700); }
+    }
+    var prevShot = shots[st - 1];
+    if (forward && prevShot && prevShot.hasAttribute('data-tap') && prevShot.classList.contains('on')) {
+      placeTap(tap, prevShot); tap.className = 'tap'; void tap.offsetWidth; tap.className = 'tap go';
+      demoTimer = setTimeout(function () { show(st); }, 420);
+    } else show(st);
   }
 
   /* === CRONÓMETRO: total y de la parte (se reinicia al entrar a otra parte) === */
@@ -612,6 +683,8 @@ Pay smart. Get it back. Thank you!
       var v = el.querySelector('video'); if (i !== cur && v && !v.paused) v.pause();
     });
     paintSteps(slides[cur], step);
+    paintDemo(slides[cur], step, cur === lastCur && step === lastStep + 1);
+    lastCur = cur; lastStep = step;
     var p = partOf(cur);
     if (p !== curPart) { curPart = p; partStart = Date.now(); }
     var note = slides[cur].querySelector('.notes');
@@ -660,6 +733,9 @@ Pay smart. Get it back. Thank you!
     });
     Array.prototype.forEach.call(c.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
     paintSteps(c, st);
+    Array.prototype.forEach.call(c.querySelectorAll('.demo-phone .shot'), function (im, k) { im.classList.toggle('on', k === st); });
+    Array.prototype.forEach.call(c.querySelectorAll('.pasos li'), function (li, k) { li.classList.toggle('ahora', k === st); li.classList.toggle('ya', k < st); });
+    Array.prototype.forEach.call(c.querySelectorAll('.tap'), function (t) { t.className = 'tap'; });
     wrap.appendChild(c); box.appendChild(wrap);
     box.style.width = w + 'px'; box.style.height = (w * 9 / 16) + 'px';
   }
@@ -694,12 +770,11 @@ Pay smart. Get it back. Thank you!
     var c = document.documentElement.cloneNode(true);
     Array.prototype.forEach.call(c.querySelectorAll('[contenteditable]'), function (el) { el.removeAttribute('contenteditable'); });
     Array.prototype.forEach.call(c.querySelectorAll('.num'), function (el) { el.parentNode.removeChild(el); });
-    ['active', 'off', 'sin-demo', 'over', 'desborda'].forEach(function (cls) { Array.prototype.forEach.call(c.querySelectorAll('.' + cls), function (el) { el.classList.remove(cls); }); });
+    ['active', 'off', 'on', 'ya', 'ahora', 'hint', 'go', 'over', 'desborda'].forEach(function (cls) { Array.prototype.forEach.call(c.querySelectorAll('.' + cls), function (el) { el.classList.remove(cls); }); });
     c.querySelector('body').removeAttribute('class');
     c.querySelector('#stage').removeAttribute('style');
     c.querySelector('#waffle').innerHTML = '';
     c.querySelector('#notes-h').textContent = ''; c.querySelector('#notes-t').textContent = '';
-    c.querySelector('#demo-clock').textContent = '1:40';
     ['#p-now', '#p-next', '#p-notes', '#p-who', '#p-pos', '#p-part'].forEach(function (s) { c.querySelector(s).innerHTML = ''; });
     var blob = new Blob(['<!DOCTYPE html>\n' + c.outerHTML + '\n'], { type: 'text/html' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vuelto-keynote.html';
