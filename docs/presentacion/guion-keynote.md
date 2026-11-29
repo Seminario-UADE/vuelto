@@ -22,10 +22,10 @@ segundo. Lo que está entre corchetes es una indicación, no se dice.
 | Comercial | — (da play Joaquín) | 1 | 0:40 | (no cuenta) |
 | 1 · Storytelling | Joaquín | 2–5 | 0:50 | 0:50 |
 | 2 · Producto y valor | Joaquín | 6–8 | 1:00 | 1:50 |
-| 3 · Experiencia y demo del MVP | Jesús | 9–14 | 2:40 | 4:30 |
+| 3 · Experiencia y demo del MVP | Santiago | 9–14 | 2:40 | 4:30 |
 | 4 · Arquitectura | Agustín | 15–16 | 1:20 | 5:50 |
-| 5 · Inteligencia artificial | Santiago | 17–18 | 1:10 | 7:00 |
-| 6 · Cierre bilingüe | Santiago | 19–20 | 1:00 | 8:00 |
+| 5 · Inteligencia artificial | Jesús | 17–18 | 1:10 | 7:00 |
+| 6 · Cierre bilingüe | Jesús | 19–20 | 1:00 | 8:00 |
 
 Con `T` el cronómetro arranca: la cuenta de cada parte se pone ámbar en los últimos 10 s y roja
 si nos pasamos. Medido a un ritmo normal (unas 145 palabras por minuto), todas las partes
@@ -81,9 +81,9 @@ billeteras que tenés. Y te dice cuánto tope te queda, como un estimado y con s
 
 ¿Por qué nos elegirían? Las apps de promos te dan una lista y te dejan el trabajo a vos.
 Vuelto te da una respuesta: pagá con esta tarjeta, te vuelven $8.000.
-Jesús les muestra cómo se usa.
+Santiago les muestra cómo se usa.
 
-## 3 · Experiencia y demo del MVP — Jesús (2:40)
+## 3 · Experiencia y demo del MVP — Santiago (2:40)
 
 La parte de UX/UI de la guía («decisiones de interfaz, usabilidad y recorrido clave») va **dentro
 de la demo**: cada decisión se dice sobre la pantalla que la muestra, marcada abajo como
@@ -149,15 +149,15 @@ Segundo momento: ya pagué, y la guardo.
 > **Sobre las capturas.** Las de las partes 1 y 2 son del 29/11 con la cuenta de prueba: una
 > compra previa en Osaka ($90.000 con Macro) deja casi sin tope al 30%. Las del grupo son del
 > 17/11, con dos cuentas vinculadas y la función del grupo corriendo en local. `recomendar-grupo`
-> está desplegada en la base alojada desde el 29/11: en el celular funciona. En la versión web
-> falla hasta que se vuelva a desplegar con el arreglo de CORS (#190). Para mostrar el grupo en
+> está desplegada en la base alojada desde el 29/11 y anda en el celular y en la web (con el
+> arreglo de CORS de #190). Para mostrar el grupo en
 > vivo hace falta una cuenta con un contacto vinculado (o agregar a alguien «sin cuenta en Vuelto»).
 
 ## 4 · Arquitectura — Agustín (1:20)
 
 **Slide 15 · Arquitectura**, paso 1 (0:20) →
 
-Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos
+Gracias, Santiago. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos
 los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube
 a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
 
@@ -182,7 +182,7 @@ la app: no se guardan, así que nunca quedan desactualizados. *[recortable:]* Y 
 desde la tabla: cada tabla nace con sus reglas de acceso, y las claves de los servicios nunca
 viajan al celular.
 
-## 5 · Inteligencia artificial — Santiago (1:10)
+## 5 · Inteligencia artificial — Jesús (1:10)
 
 **Slide 17 · IA en el producto** (0:40) →
 
@@ -202,7 +202,7 @@ Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creem
 persona. Registramos 78 sesiones de trabajo con IA, con sus errores. El alcance y la
 arquitectura los decide el equipo, por escrito.
 
-## 6 · Cierre bilingüe — Santiago (1:00)
+## 6 · Cierre bilingüe — Jesús (1:00)
 
 **Slide 19 · Cierre en español** (0:30) →
 
@@ -230,10 +230,10 @@ para no pisarnos, cada área tiene quien arranca:
 
 | Área | Arranca | Si no sabe, sigue |
 |---|---|---|
-| Negocio (problema, mercado, propuesta de valor) | Joaquín | Santiago |
-| Producto (experiencia, validación, funcionalidades) | Jesús | Joaquín |
-| Desarrollo (frontend, backend, base, integración) | Agustín | Jesús |
-| Evolución (seguridad, escalabilidad, IA, próximos pasos) | Santiago | Agustín |
+| Negocio (problema, mercado, propuesta de valor) | Joaquín | Jesús |
+| Producto (experiencia, validación, funcionalidades) | Santiago | Joaquín |
+| Desarrollo (frontend, backend, base, integración) | Agustín | Santiago |
+| Evolución (seguridad, escalabilidad, IA, próximos pasos) | Jesús | Agustín |
 
 Respuestas cortas: una frase, el dato y listo. Si no sabemos algo, se dice.
 

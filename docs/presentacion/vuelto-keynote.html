@@ -364,10 +364,10 @@ Vuelto hace dos cosas. Te dice con qué medio pagar esa compra, cruzando las tar
     <p class="src">Para quien paga con varias tarjetas y billeteras. Sin conectar el banco.</p>
     <aside class="notes">0:20
 ¿Por qué nos elegirían? Las apps de promos te dan una lista y te dejan el trabajo a vos. Vuelto te da una respuesta: pagá con esta tarjeta, te vuelven $8.000.
-Jesús les muestra cómo se usa.</aside>
+Santiago les muestra cómo se usa.</aside>
   </section>
 
-  <!-- ===== 3 · EXPERIENCIA Y DEMO DEL MVP · Jesús · 160 s =====
+  <!-- ===== 3 · EXPERIENCIA Y DEMO DEL MVP · Santiago · 160 s =====
        La parte de UX/UI va dentro de la demo: cada decisión de interfaz se cuenta sobre la pantalla
        que la muestra (notas «DECISIÓN DE UX»), sin slides aparte que repitan las capturas.
        La app real, paso a paso: cada → muestra el toque (el círculo) sobre la pantalla actual y
@@ -380,7 +380,7 @@ Jesús les muestra cómo se usa.</aside>
       <h2 class="lg r" style="--i:2">Simular la compra</h2>
       <p class="sub r" style="--i:3">Estoy por pagar: ¿con qué tarjeta?</p>
     </div>
-    <aside class="notes">JESÚS · EXPERIENCIA Y DEMO 2:40 en total, ~0:10 acá
+    <aside class="notes">SANTIAGO · EXPERIENCIA Y DEMO 2:40 en total, ~0:10 acá
 Gracias, Joaquín. Les muestro la app real, con las promociones que nuestra ingesta baja todos los días, y de paso las decisiones de interfaz que tomamos. Son tres momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por pagar.</aside>
   </section>
   <section class="slide phone-slide demo-slide" data-part="4" data-steps="6" data-title="Demo · Simular la compra">
@@ -495,7 +495,7 @@ Segundo momento: ya pagué, y la guardo.</aside>
       </g>
     </svg>
     <aside class="notes">AGUSTÍN · 1:00 en 4 pasos
-1 (0:20) Gracias, Jesús. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
+1 (0:20) Gracias, Santiago. Por dentro, Vuelto tiene un camino crítico sin ningún modelo de lenguaje. Todos los días, una ingesta en GitHub Actions lee las promociones que MODO publica en su web y las sube a Supabase, una base Postgres con seguridad por fila. Nadie las carga a mano.
 2 (0:15) La app, hecha en Expo, sincroniza esas promos y corre el motor de reglas en el celular. Por eso responde sin red, y siempre igual para los mismos datos.
 3 (0:10) La foto del ticket va a una Edge Function que la lee con Groq. Lee, no decide.
 4 (0:10) Y el gasto en grupo es otra Edge Function, con el mismo motor.</aside>
@@ -515,7 +515,7 @@ Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin depe
 [recortable] Y la seguridad está desde la tabla: cada tabla nace con sus reglas de acceso, y las claves de los servicios nunca viajan al celular.</aside>
   </section>
 
-  <!-- ===== 6 · IA · Santiago · 70 s ===== -->
+  <!-- ===== 6 · IA · Jesús · 70 s ===== -->
   <section class="slide center" data-part="6" data-title="IA en el producto">
     <div class="eyebrow r">IA en el producto</div>
     <h2 class="md r" style="--i:1">La IA lee el ticket.<br><span class="v">Nunca decide con qué pagar.</span></h2>
@@ -533,7 +533,7 @@ Detrás hay tres decisiones. El motor está escrito en TypeScript puro, sin depe
       </dl>
     </div>
     <div class="facts r" style="--i:5"><span>Groq · qwen3.8-27b · esquema estricto</span><span>5 de 5 tickets reales en monto, fecha y comercio</span><span>Lo que no está, vuelve vacío</span><span>La foto no se guarda</span></div>
-    <aside class="notes">SANTIAGO · 0:40
+    <aside class="notes">JESÚS · 0:40
 Gracias, Agustín. La inteligencia artificial tiene un lugar acotado en el producto: leer el ticket. Usamos Groq, con el modelo qwen3.8-27b, y la respuesta está atada a un esquema: monto, fecha, comercio y medio de pago. Lo que el ticket no dice vuelve vacío, nunca inventado.
 Lo medimos con cinco tickets reales: acertó monto, fecha y comercio en los cinco. Es una muestra chica, y lo decimos así. También encontramos límites: [recortable] al principio leía la razón social en vez del nombre del local, y una vez dejó ver el nombre de un mozo; ajustamos la instrucción. El usuario siempre confirma, y la IA nunca decide con qué pagar.</aside>
   </section>
@@ -551,7 +551,7 @@ Lo medimos con cinco tickets reales: acertó monto, fecha y comercio en los cinc
 Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creemos a la IA: hay 1804 tests y 7 chequeos automáticos antes de cada cambio, y cada pull request lo revisa una persona. Registramos 78 sesiones de trabajo con IA, con sus errores. El alcance y la arquitectura los decide el equipo, por escrito.</aside>
   </section>
 
-  <!-- ===== 7 · CIERRE BILINGÜE · Santiago · 60 s ===== -->
+  <!-- ===== 7 · CIERRE BILINGÜE · Jesús · 60 s ===== -->
   <section class="slide center" data-part="7" data-title="Cierre · español">
     <div class="eyebrow r">Español</div>
     <h2 class="md r" style="--i:1">Funciona hoy.<br><span class="v">Falta probarlo con más gente.</span></h2>
@@ -561,7 +561,7 @@ Para desarrollar usamos Claude Code con spec-kit. Pero la calidad no se la creem
       <div class="r" style="--i:4"><div class="k">Sigue</div><ul><li>Más usuarios</li><li>La letra chica con IA</li><li>Más bancos y billeteras</li></ul></div>
     </div>
     <p class="src">Encuesta propia, 51 respuestas · ingesta del 17/11 · docs/product/precision-extractor.md</p>
-    <aside class="notes">SANTIAGO · 0:30
+    <aside class="notes">JESÚS · 0:30
 Hoy Vuelto es un MVP que funciona. Validamos el problema: el 98% lo vivió. La app baja más de 3000 promociones reales todos los días, sin que nadie las cargue. Aprendimos que el tope es lo que nadie ve, y que un estimado con su base vale más que una cifra exacta falsa. Lo que sigue: probarlo con más usuarios, leer la letra chica con IA y sumar bancos y billeteras.
 Pero esto recién empieza…</aside>
   </section>
@@ -610,10 +610,10 @@ Pay smart. Get it back. Thank you!
     0: { name: 'Comercial', who: 'Se proyecta', secs: 0 },
     1: { name: '1 · Storytelling', who: 'Joaquín', secs: 50 },
     2: { name: '2 · Producto y valor', who: 'Joaquín', secs: 60 },
-    4: { name: '3 · Experiencia y demo del MVP', who: 'Jesús', secs: 160 },
+    4: { name: '3 · Experiencia y demo del MVP', who: 'Santiago', secs: 160 },
     5: { name: '4 · Arquitectura', who: 'Agustín', secs: 80 },
-    6: { name: '5 · Inteligencia artificial', who: 'Santiago', secs: 70 },
-    7: { name: '6 · Cierre bilingüe', who: 'Santiago', secs: 60 }
+    6: { name: '5 · Inteligencia artificial', who: 'Jesús', secs: 70 },
+    7: { name: '6 · Cierre bilingüe', who: 'Jesús', secs: 60 }
   };
   var isPresenter = /[?&]presentador/.test(location.search);
   var slides = Array.prototype.slice.call(document.querySelectorAll('.stage > .slide'));
