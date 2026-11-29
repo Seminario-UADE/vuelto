@@ -82,8 +82,10 @@ export default function CompraGuardada() {
   }));
 
   // Escalonado corto (60 ms) y un desplazamiento chico (10 pt); el botón no espera a nadie para andar.
+  // En web, solo el fundido: con el desplazamiento, Reanimated deja los bloques en `position:
+  // absolute` donde los midió y el monto queda encima del título (mismo criterio que `toast.tsx`).
   const entrar = (orden: number) =>
-    reducido
+    reducido || process.env.EXPO_OS === "web"
       ? FadeIn.delay(orden * 40).duration(200)
       : FadeInDown.delay(260 + orden * PASO_ESCALONADO)
           .duration(320)
