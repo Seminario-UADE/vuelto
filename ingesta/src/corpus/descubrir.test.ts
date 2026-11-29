@@ -14,6 +14,7 @@ const AHORA = "2026-11-29T07:17:00.000Z";
 const entrada = (datos: Partial<EntradaDescubrimiento> = {}): EntradaDescubrimiento => ({
   registro: [],
   sitemap: [],
+  sitemapCompleto: true,
   destacadas: [],
   activas: [],
   barrido: BARRIDO_POR_DEFECTO,
@@ -45,7 +46,7 @@ describe("paginasAPedir (FR-007)", () => {
       entrada({
         registro,
         activas: ["activa-sola", "activa-y-vigente"],
-        sitemap: ["nueva", "vigente-1", "terminada", "destacada-y-nueva"],
+        sitemap: ["nueva", "vigente-1", "activa-y-vigente", "por-empezar", "terminada", "destacada-y-nueva"],
         destacadas: ["destacada-y-nueva", "destacada"],
         barrido: 5,
       }),
@@ -70,6 +71,27 @@ describe("paginasAPedir (FR-007)", () => {
   it("escenario 1: una URL que aparece por primera vez en el sitemap se pide en esa corrida", () => {
     const d = paginasAPedir(entrada({ registro: [fila("vieja", { resultado: "terminada" })], sitemap: ["2611-nueva", "vieja"], barrido: 0 }));
     expect(d.pedidos).toEqual([{ slug: "2611-nueva", motivo: "nueva" }]);
+  });
+
+  it("escenario 3: una vigente o por empezar que salió del sitemap deja de revisarse a diario y pasa al barrido", () => {
+    const registro = [fila("pronto", { resultado: "por_empezar" }), fila("sigue", { resultado: "vigente" })];
+    const d = paginasAPedir(entrada({ registro, sitemap: ["sigue"], barrido: 0 }));
+    expect(d.pedidos).toEqual([{ slug: "sigue", motivo: "revision" }]);
+    expect(paginasAPedir(entrada({ registro, sitemap: ["sigue"], barrido: 5 })).pedidos).toContainEqual({ slug: "pronto", motivo: "barrido" });
+  });
+
+  it("un sitemap incompleto o caído no saca a nadie de la revisión diaria", () => {
+    const registro = [fila("pronto", { resultado: "por_empezar" })];
+    expect(paginasAPedir(entrada({ registro, sitemap: ["otra"], sitemapCompleto: false, barrido: 0 })).pedidos).toContainEqual({ slug: "pronto", motivo: "revision" });
+    expect(paginasAPedir(entrada({ registro, sitemap: null, sitemapCompleto: false, barrido: 0 })).pedidos).toEqual([{ slug: "pronto", motivo: "revision" }]);
+  });
+
+  it("si el registro nunca vio el sitemap (la primera corrida lo tuvo caído), la corrida sigue siendo la primera", () => {
+    const registro = [fila("activa", { resultado: "vigente", primera_vez_en_sitemap: null, ultima_vez_en_sitemap: null })];
+    const sitemap = Array.from({ length: 1000 }, (_, i) => `promo-${i}`);
+    const d = paginasAPedir(entrada({ registro, sitemap: ["activa", ...sitemap], barrido: 10 }));
+    expect(d.primeraCorrida).toBe(true);
+    expect(d.porMotivo).toMatchObject({ nueva: 0, barrido: 10 });
   });
 
   it("escenario 2: una terminada no se revisa todos los días, solo en el barrido", () => {

@@ -335,9 +335,10 @@ export async function cosecharPaginas(
   cliente: ClientePaginas,
   base: BaseParaPaginas,
   hoy: string,
-  opciones: Partial<OpcionesCosechaPaginas> = {},
+  opciones: Pick<OpcionesCosechaPaginas, "ahora"> & Partial<OpcionesCosechaPaginas>,
 ): Promise<CosechaDePaginas> {
-  const { slugs: listaDeSlugs = null, barrido = BARRIDO_POR_DEFECTO, comparar = false, ahora = `${hoy}T00:00:00.000Z` } = opciones;
+  // `ahora` no tiene valor por defecto: el reloj entra siempre de afuera (ADR-009).
+  const { slugs: listaDeSlugs = null, barrido = BARRIDO_POR_DEFECTO, comparar = false, ahora } = opciones;
   const reglas = await cliente.robots();
   if (!reglas.permitido("/promos/")) throw new Error("robots.txt prohíbe /promos/ para VueltoBot (o no se pudo leer): la corrida se frena sin escribir");
   if (!reglas.permitido(RUTA_SITEMAP)) throw new Error(`robots.txt prohíbe ${RUTA_SITEMAP} para VueltoBot: la corrida se frena sin escribir`);
@@ -352,18 +353,20 @@ export async function cosecharPaginas(
     slugs = listaDeSlugs;
   } else {
     const activas = slugsActivos(await base.leerPromociones());
-    const bajarSlugs = async (url: string): Promise<string[] | null> => {
+    const bajarSlugs = async (url: string): Promise<{ slugs: string[]; completo: boolean } | null> => {
       const bajado = await bajarSitemap(cliente, url);
       if (!bajado.ok) {
         avisosDelDescubrimiento.push(bajado.error);
         return null;
       }
       avisosDelDescubrimiento.push(...bajado.avisos);
-      return bajado.slugs;
+      return { slugs: bajado.slugs, completo: bajado.avisos.length === 0 };
     };
-    sitemap = await bajarSlugs(URL_SITEMAP);
-    const destacadas = await bajarSlugs(URL_SITEMAP_DESTACADAS);
-    const descubrimiento = paginasAPedir({ registro, sitemap, destacadas, activas, barrido, comparar });
+    const delSitemap = await bajarSlugs(URL_SITEMAP);
+    sitemap = delSitemap?.slugs ?? null;
+    const sitemapCompleto = delSitemap?.completo ?? false;
+    const destacadas = (await bajarSlugs(URL_SITEMAP_DESTACADAS))?.slugs ?? null;
+    const descubrimiento = paginasAPedir({ registro, sitemap, sitemapCompleto, destacadas, activas, barrido, comparar });
     avisosDelDescubrimiento.push(...descubrimiento.avisos);
     pedidosPorMotivo = descubrimiento.porMotivo;
     slugs = descubrimiento.pedidos.map((p) => p.slug);
@@ -437,12 +440,15 @@ export async function cosecharPaginas(
     }
   }
   // El registro: lo que se vio en el sitemap y lo que dijo cada página. Dos lecturas seguidas que
-  // dicen que la página no existe liberan sus filas para la baja (FR-022).
-  const paginas = actualizarRegistro({ registro, sitemap, lecturas, hoy, ahora });
-  const bajas = [...inexistentesParaBaja(paginas, lecturas)].sort();
-  for (const slug of bajas) slugsSinDatos.delete(slug);
-  resumen.inexistentesDadosDeBaja = bajas;
-  cosecha.paginas = comparar ? [] : paginas;
+  // dicen que la página no existe liberan sus filas para la baja (FR-022). La comparación no
+  // escribe el registro ni da de baja nada, así que tampoco informa bajas.
+  if (!comparar) {
+    const paginas = actualizarRegistro({ registro, sitemap, lecturas, hoy, ahora });
+    const bajas = [...inexistentesParaBaja(paginas, lecturas)].sort();
+    for (const slug of bajas) slugsSinDatos.delete(slug);
+    resumen.inexistentesDadosDeBaja = bajas;
+    cosecha.paginas = paginas;
+  }
   cosecha.slugsSinDatos = slugsSinDatos;
   return {
     cosecha,

@@ -3742,6 +3742,8 @@ sitemap, en paralelo con el issue #179, que trabaja otra persona.
    rama del issue #179.
 4. Commitear la primera parte y esperar a que se mergee el PR #186 para el resto.
 5. Con el PR #186 ya mergeado, traer `main` a la rama y terminar el issue.
+6. Pasar la revisión de código (`/code-review`) y corregir lo que encontró; dejar escrito en el
+   contrato que `--barrido` va solo con la fuente de páginas.
 
 **Resultado:**
 - La ingesta ya puede leer el sitemap de MODO y quedarse solo con las páginas de promos, en orden.
@@ -3758,6 +3760,11 @@ sitemap, en paralelo con el issue #179, que trabaja otra persona.
   (nunca en modo prueba ni en la comparación), y se puede cambiar el tamaño del barrido con
   `--barrido`.
 - La corrida diaria de siempre (con la API) no cambia.
+- La revisión encontró un caso que podía hacer pedir el sitio entero: si la primera corrida tenía
+  el sitemap caído, la siguiente tomaba las ~32.000 páginas como nuevas. Se corrigió: la primera
+  corrida es la que todavía no vio nunca el sitemap. También se corrigió que una promo que sale
+  del sitemap deje de revisarse todos los días (solo si el sitemap se leyó entero), que el reloj
+  se tenga que pasar siempre desde afuera, y que la comparación no informe bajas que no ocurren.
 
 ---
 

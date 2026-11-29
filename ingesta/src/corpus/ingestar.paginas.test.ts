@@ -16,6 +16,7 @@ import type { RespuestaFalsa } from "./test/modo-falso.ts";
 
 const ROBOTS = "https://www.modo.com.ar/robots.txt";
 const HOY = "2026-11-28";
+const AHORA = "2026-11-28T10:17:00.000Z";
 
 /** La base de la corrida: el catálogo real de bancos y estas filas activas. */
 function base(filas: ReturnType<typeof aFila>[] = []): BaseParaPaginas {
@@ -25,7 +26,7 @@ function base(filas: ReturnType<typeof aFila>[] = []): BaseParaPaginas {
     leerPaginas: async () => [],
   };
 }
-const cosechar = (cliente: Parameters<typeof cosecharPaginas>[0], slugs: readonly string[]) => cosecharPaginas(cliente, base(), HOY, { slugs });
+const cosechar = (cliente: Parameters<typeof cosecharPaginas>[0], slugs: readonly string[]) => cosecharPaginas(cliente, base(), HOY, { ahora: AHORA, slugs });
 const sinFallas = (r: Awaited<ReturnType<typeof cosecharPaginas>>) => motivosDeFallaPaginas(r.resumen, null, null);
 
 function corrida(respuestas: Record<string, RespuestaFalsa | RespuestaFalsa[]> = {}) {
@@ -141,7 +142,7 @@ describe("cosecharPaginas (US2): mapeo, capturas y catálogo de la base", () => 
   it("sin lista de slugs, revisa los slugs activos de la base y descubre con el sitemap (FR-007)", async () => {
     const { cliente, pedidos } = corrida();
     const filas = [aFila(promocion({ fuenteId: "coto-noviembre26" }), "c")];
-    const r = await cosecharPaginas(cliente, base(filas), HOY, { barrido: 2 });
+    const r = await cosecharPaginas(cliente, base(filas), HOY, { ahora: AHORA, barrido: 2 });
     expect(pedidos.map((p) => p.url)).toEqual([
       ROBOTS,
       "https://www.modo.com.ar/sitemap.xml",
@@ -182,7 +183,7 @@ describe("cosecharPaginas (US2): mapeo, capturas y catálogo de la base", () => 
       leerPromociones: async () => [],
       leerPaginas: async () => [],
     };
-    const r = await cosecharPaginas(cliente, soloICBC, HOY, { slugs: ["20-supermercadospetrelli-icbc-ene26", "20-supermercadospetrelli-icbc-ene26"] });
+    const r = await cosecharPaginas(cliente, soloICBC, HOY, { ahora: AHORA, slugs: ["20-supermercadospetrelli-icbc-ene26", "20-supermercadospetrelli-icbc-ene26"] });
     expect(r.resumen.descartes.no_publicable).toBe(1);
     expect(r.cosecha.slugsSinDatos.has("20-supermercadospetrelli-icbc-ene26")).toBe(true);
   });
@@ -234,7 +235,7 @@ describe("cosecharPaginas (US3): descubrimiento y registro de páginas", () => {
 
   it("la primera corrida registra todo el sitemap: lo leído con su resultado y el resto como vista_sin_leer", async () => {
     const { cliente } = corrida();
-    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 0, ahora: "2026-11-28T07:17:00.000Z" });
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { ahora: "2026-11-28T07:17:00.000Z", barrido: 0 });
     expect(r.cosecha.paginas).toHaveLength(18);
     const coto = r.cosecha.paginas.find((f) => f.slug === "coto-noviembre26")!;
     expect(coto).toMatchObject({ resultado: "vigente", ultima_lectura_en: "2026-11-28T07:17:00.000Z", primera_vez_en_sitemap: HOY, orden_en_sitemap: 3 });
@@ -243,31 +244,32 @@ describe("cosecharPaginas (US3): descubrimiento y registro de páginas", () => {
 
   it("con --comparar no devuelve registro para escribir (FR-010)", async () => {
     const { cliente } = corrida();
-    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 0, comparar: true });
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { ahora: AHORA, barrido: 0, comparar: true });
     expect(r.cosecha.paginas).toEqual([]);
+    expect(r.resumen.inexistentesDadosDeBaja).toEqual([]);
   });
 
   it("con registro, una URL nueva del sitemap se pide en esa corrida (escenario 1)", async () => {
-    const primera = await cosecharPaginas(corrida().cliente, base([]), HOY, { barrido: 0 });
+    const primera = await cosecharPaginas(corrida().cliente, base([]), HOY, { ahora: AHORA, barrido: 0 });
     const sitemap = archivoDePaginas("sitemap.xml").replace(
       "<url>",
       "<url><loc>https://www.modo.com.ar/promos/coto-noviembre26-bis</loc></url>\n  <url>",
     );
     const { cliente, pedidos } = corrida({ [SITEMAP]: { estado: 200, cuerpo: sitemap } });
-    const r = await cosecharPaginas(cliente, conRegistro([], primera.cosecha.paginas), HOY, { barrido: 0 });
+    const r = await cosecharPaginas(cliente, conRegistro([], primera.cosecha.paginas), HOY, { ahora: AHORA, barrido: 0 });
     expect(r.resumen.pedidosPorMotivo).toMatchObject({ nueva: 1, barrido: 0 });
     expect(pedidos.map((p) => p.url)).toContain("https://www.modo.com.ar/promos/coto-noviembre26-bis");
   });
 
   it("T034: una página inexistente se da de baja recién la segunda corrida seguida (FR-022)", async () => {
     const filas = [activa(NO_EXISTE)];
-    const primera = await cosecharPaginas(corrida().cliente, base(filas), HOY, { barrido: 0 });
+    const primera = await cosecharPaginas(corrida().cliente, base(filas), HOY, { ahora: AHORA, barrido: 0 });
     expect(primera.cosecha.slugsSinDatos.has(NO_EXISTE)).toBe(true);
     expect(primera.resumen.inexistentesDadosDeBaja).toEqual([]);
     const registro = primera.cosecha.paginas;
     expect(registro.find((f) => f.slug === NO_EXISTE)).toMatchObject({ resultado: "inexistente", inexistente_seguidas: 1 });
 
-    const segunda = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { barrido: 0 });
+    const segunda = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { ahora: AHORA, barrido: 0 });
     expect(segunda.cosecha.slugsSinDatos.has(NO_EXISTE)).toBe(false);
     expect(segunda.resumen.inexistentesDadosDeBaja).toEqual([NO_EXISTE]);
     expect(segunda.cosecha.paginas.find((f) => f.slug === NO_EXISTE)).toMatchObject({ inexistente_seguidas: 2 });
@@ -276,14 +278,14 @@ describe("cosecharPaginas (US3): descubrimiento y registro de páginas", () => {
   it("si entre los dos 404 la página respondió bien, la cuenta vuelve a empezar", async () => {
     const filas = [activa("coto-noviembre26")];
     const registro = [filaPaginaModo({ slug: "coto-noviembre26", resultado: "inexistente", inexistente_seguidas: 1 })];
-    const r = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { barrido: 0 });
+    const r = await cosecharPaginas(corrida().cliente, conRegistro(filas, registro), HOY, { ahora: AHORA, barrido: 0 });
     expect(r.resumen.inexistentesDadosDeBaja).toEqual([]);
     expect(r.cosecha.paginas.find((f) => f.slug === "coto-noviembre26")).toMatchObject({ resultado: "vigente", inexistente_seguidas: 0 });
   });
 
   it("un sitemap caído deja un aviso y la corrida sigue con las páginas conocidas", async () => {
     const { cliente, pedidos } = corrida({ [SITEMAP]: { estado: 503 } });
-    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { barrido: 5 });
+    const r = await cosecharPaginas(cliente, base([activa("coto-noviembre26")]), HOY, { ahora: AHORA, barrido: 5 });
     expect(r.lecturas.map((l) => l.slug)).toEqual(["coto-noviembre26"]);
     expect(r.resumen.avisos.some((a) => a.includes("sitemap.xml"))).toBe(true);
     expect(pedidos.filter((p) => p.url === SITEMAP).length).toBeGreaterThan(0);
@@ -291,6 +293,6 @@ describe("cosecharPaginas (US3): descubrimiento y registro de páginas", () => {
 
   it("un 403 en el sitemap frena la corrida", async () => {
     const { cliente } = corrida({ [SITEMAP]: { estado: 403 } });
-    await expect(cosecharPaginas(cliente, base([]), HOY)).rejects.toThrow(/403/);
+    await expect(cosecharPaginas(cliente, base([]), HOY, { ahora: AHORA })).rejects.toThrow(/403/);
   });
 });

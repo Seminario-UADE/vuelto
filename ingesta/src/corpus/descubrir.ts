@@ -10,8 +10,10 @@
  *   (d) los destacados (`promos/sitemap-ai.xml`);
  *   (e) el lote del barrido lento (FR-008).
  *
- * En la primera corrida (registro vacío) y en modo comparación, el sitemap no cuenta como nuevo: si
- * no, la primera corrida pediría las ~32.000 páginas. Esas URLs entran al barrido como «vista sin leer».
+ * En la primera corrida y en modo comparación, el sitemap no cuenta como nuevo: si no, la primera
+ * corrida pediría las ~32.000 páginas. Esas URLs entran al barrido como «vista sin leer». La primera
+ * corrida es la que todavía no vio nunca el sitemap, no la del registro vacío: si la primera corrida
+ * tuvo el sitemap caído, el registro ya tiene las activas, y la siguiente sigue siendo «primera».
  */
 import type { FilaPaginaModo } from "./filas.ts";
 import type { Estado, LecturaDePagina } from "./tipos.ts";
@@ -34,6 +36,11 @@ export interface EntradaDescubrimiento {
   registro: readonly FilaPaginaModo[];
   /** Los slugs de `sitemap.xml` en orden, o `null` si no se pudo leer (la corrida sigue con lo conocido). */
   sitemap: readonly string[] | null;
+  /**
+   * `true` si el sitemap se leyó entero (un índice con un hijo caído no lo está). Solo un sitemap
+   * completo saca de la revisión diaria a una promo que dejó de figurar (escenario 3).
+   */
+  sitemapCompleto: boolean;
   /** Los slugs de `promos/sitemap-ai.xml`, o `null` si no se pudo leer. */
   destacadas: readonly string[] | null;
   /** Los slugs de las filas activas de la base (`slugsActivos`). */
@@ -49,7 +56,7 @@ export interface Descubrimiento {
   pedidos: Pedido[];
   /** Cuántas por motivo, para el resumen de la corrida (FR-023). */
   porMotivo: Record<MotivoDePedido, number>;
-  /** `true` si el sitemap no contó como nuevo (registro vacío o comparación). */
+  /** `true` si el sitemap no contó como nuevo (todavía no se vio nunca, o comparación). */
   primeraCorrida: boolean;
   avisos: string[];
 }
@@ -66,6 +73,11 @@ export function seRevisaTodosLosDias(fila: Pick<FilaPaginaModo, "resultado" | "i
     default:
       return false;
   }
+}
+
+/** ¿El registro vio alguna vez el sitemap? Si no, la corrida es la primera (data-model.md). */
+export function yaSeVioElSitemap(registro: readonly Pick<FilaPaginaModo, "primera_vez_en_sitemap">[]): boolean {
+  return registro.some((f) => f.primera_vez_en_sitemap !== null);
 }
 
 /** Lo que el barrido lento ordena: lo que hace falta de una fila del registro o de una URL sin registro. */
@@ -92,7 +104,16 @@ function compararParaBarrido(a: Candidata, b: Candidata): number {
 export function paginasAPedir(entrada: EntradaDescubrimiento): Descubrimiento {
   if (!Number.isInteger(entrada.barrido) || entrada.barrido < 0) throw new Error("El lote del barrido tiene que ser un entero ≥ 0");
   const porSlug = new Map(entrada.registro.map((f) => [f.slug, f]));
-  const primeraCorrida = entrada.registro.length === 0 || entrada.comparar;
+  const primeraCorrida = entrada.comparar || !yaSeVioElSitemap(entrada.registro);
+  const enElSitemap = new Set(entrada.sitemap ?? []);
+  // Escenario 3: una vigente o por empezar se revisa todos los días hasta que desaparece del sitemap.
+  // Solo se cree un sitemap leído entero: uno parcial o caído no saca a nadie de la revisión diaria.
+  const salioDelSitemap = (f: FilaPaginaModo): boolean =>
+    entrada.sitemap !== null &&
+    entrada.sitemapCompleto &&
+    (f.resultado === "vigente" || f.resultado === "por_empezar") &&
+    !enElSitemap.has(f.slug);
+  const revisarHoy = (f: FilaPaginaModo): boolean => seRevisaTodosLosDias(f) && !salioDelSitemap(f);
   const avisos: string[] = [];
   if (entrada.sitemap === null) avisos.push("No se pudo leer sitemap.xml: la corrida sigue solo con las páginas conocidas.");
   if (entrada.destacadas === null) avisos.push("No se pudo leer promos/sitemap-ai.xml: la corrida sigue sin las destacadas.");
@@ -108,7 +129,7 @@ export function paginasAPedir(entrada: EntradaDescubrimiento): Descubrimiento {
   };
 
   for (const slug of entrada.activas) pedir(slug, "activa");
-  for (const fila of entrada.registro) if (seRevisaTodosLosDias(fila)) pedir(fila.slug, "revision");
+  for (const fila of entrada.registro) if (revisarHoy(fila)) pedir(fila.slug, "revision");
   if (!primeraCorrida) for (const slug of entrada.sitemap ?? []) if (!porSlug.has(slug)) pedir(slug, "nueva");
   for (const slug of entrada.destacadas ?? []) pedir(slug, "destacada");
 
@@ -116,7 +137,7 @@ export function paginasAPedir(entrada: EntradaDescubrimiento): Descubrimiento {
   // como «vista sin leer», con su posición del sitemap de hoy.
   const posicion = new Map((entrada.sitemap ?? []).map((slug, i) => [slug, i]));
   const candidatas: Candidata[] = entrada.registro
-    .filter((f) => !seRevisaTodosLosDias(f))
+    .filter((f) => !revisarHoy(f))
     .map((f) => ({ ...f, orden_en_sitemap: posicion.get(f.slug) ?? f.orden_en_sitemap }));
   if (primeraCorrida) {
     for (const [slug, i] of posicion) {
