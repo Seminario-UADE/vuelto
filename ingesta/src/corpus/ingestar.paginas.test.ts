@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { controlDeCadenas, cosecharPaginas, filasDeLaCosecha, motivosDeFallaPaginas, resumenParaActionsPaginas, slugsActivos } from "./ingestar.ts";
+import { comparar as compararConLaBase } from "./comparar.ts";
 import { publicar } from "./publicar.ts";
 import type { ClienteBase } from "./publicar.ts";
 import type { BaseParaPaginas } from "./ingestar.ts";
@@ -323,6 +324,27 @@ describe("cosecharPaginas (US4): cambios de formato de MODO", () => {
     expect(r.resumen.formatoDesconocido).toHaveLength(1);
   });
 
+  it("el aviso no se apaga al día siguiente: una promo que solo el registro conocía sigue fallando", async () => {
+    const registro = [filaPaginaModo({ slug: "coto-noviembre26", resultado: "vigente" })];
+    const conRegistro = (filas: FilaPaginaModo[]): BaseParaPaginas => ({ ...base([]), leerPaginas: async () => filas });
+    const primera = await cosecharPaginas(corrida({ [COTO]: SIN_PAYLOAD }).cliente, conRegistro(registro), HOY, { ahora: AHORA, slugs: ["coto-noviembre26"] });
+    expect(primera.cosecha.paginas[0]).toMatchObject({ resultado: "no_se_pudo_leer", fin_de_vigencia: "2027-02-28" });
+    const segunda = await cosecharPaginas(corrida({ [COTO]: SIN_PAYLOAD }).cliente, conRegistro(primera.cosecha.paginas), HOY, {
+      ahora: AHORA,
+      slugs: ["coto-noviembre26"],
+    });
+    expect(segunda.resumen.formatoDesconocido).toHaveLength(1);
+    expect(motivosDeFallaPaginas(segunda.resumen, null, null)).toHaveLength(1);
+  });
+
+  it("una página que nunca trajo una promo y no se pudo leer no cuenta como conocida", async () => {
+    const registro = [filaPaginaModo({ slug: "landing-verano", resultado: "no_se_pudo_leer", fin_de_vigencia: null })];
+    const { cliente } = corrida({ "https://www.modo.com.ar/promos/landing-verano": SIN_PAYLOAD });
+    const r = await cosecharPaginas(cliente, { ...base([]), leerPaginas: async () => registro }, HOY, { ahora: AHORA, slugs: ["landing-verano"] });
+    expect(r.lecturas[0]!.resultado).toBe("no_es_promo");
+    expect(r.resumen.formatoDesconocido).toEqual([]);
+  });
+
   it("T035: una URL nueva sin payload es no_es_promo y la corrida no falla", async () => {
     const { cliente } = corrida({ "https://www.modo.com.ar/promos/landing-verano": SIN_PAYLOAD });
     const r = await cosecharPaginas(cliente, base([]), HOY, { ahora: AHORA, slugs: ["landing-verano"] });
@@ -431,7 +453,8 @@ describe("resumen de la corrida de páginas (FR-023, T037)", () => {
     expect(md).toContain("| Coto | 4 | 3 |");
     expect(md).toContain("| Carrefour | 0 | 0 |");
 
-    const comparacion = resumenParaActionsPaginas(r.resumen, null, { pasa: false, reproducidas: 1, filasBase: 10, umbral: 0.9 } as never);
+    // Un reporte real: sin filas en la base, la comparación no pasa.
+    const comparacion = resumenParaActionsPaginas(r.resumen, null, compararConLaBase([], [], () => null));
     expect(comparacion).toContain("comparación, no escribe): FALLÓ");
     expect(comparacion).toContain("no se publica en modo comparación");
     expect(comparacion).toContain("Etiquetas sin resolver: ");

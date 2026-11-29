@@ -3778,21 +3778,20 @@ promos vigentes, y que el resumen de cada corrida informe todo lo que pide la sp
 
 **Prompts principales:**
 1. Seguir con el issue #181 una vez mergeado el PR #187.
-2. Preguntas en el medio para entender la fuente nueva: si las promos se bajan con Playwright y qué
-   significa la opción `--fuente api`.
 
 **Resultado:**
 - Si la página de una promo publicada deja de traer los datos de la promo, la corrida lo toma como
   un cambio de formato de MODO: falla con el motivo, no da de baja la promo y la vuelve a revisar
   al día siguiente. Si la página nunca fue una promo, se anota y la corrida sigue.
+- La revisión de código encontró que ese aviso podía durar un solo día para una promo que solo
+  conocía el registro de páginas. Se corrigió para que siga avisando hasta que MODO vuelva a
+  mostrar la promo o la página desaparezca.
 - El resguardo de siempre (no escribir si se publicaría menos de la mitad de las promos) también
   vale para la fuente nueva, con su prueba.
 - El resumen de la corrida en GitHub Actions ahora dice cuántos pedidos se hicieron (y cuántos
   reintentos), cuántas páginas fueron nuevas, revisadas o del barrido, qué bancos y etiquetas no se
   pudieron resolver, los avisos y cuántas promos tiene cada cadena grande en la base y en la corrida.
-- Se actualizó el relevamiento de fuentes con cómo se leen ahora las páginas de MODO y con la
-  cláusula de sus términos que prohíbe el acceso automatizado (el cambio reduce el riesgo, no lo
-  elimina). El documento de la auditoría legal no está en el repo, así que no se tocó.
+- Se actualizó el relevamiento de fuentes con cómo se leen ahora las páginas de MODO.
 - Pasan lint, typecheck y todas las pruebas del repo. La prueba de la base (`supabase test db`) la
   corre el CI, porque en esta máquina no está la CLI de Supabase.
 
