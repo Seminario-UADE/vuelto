@@ -8,7 +8,7 @@
 | `--comparar` | bandera | apagada | Solo con `--fuente paginas`. No escribe nada (ni `promociones` ni `paginas_modo`). Emite el reporte |
 | `--aplicar` | bandera | apagada | Escribe. Incompatible con `--comparar` |
 | `--pausa-ms` | número ≥ 1000 | 1200 | Pausa entre pedidos |
-| `--barrido` | número ≥ 0 | 200 | Tamaño del barrido lento (FR-009) |
+| `--barrido` | número ≥ 0 | 200 | Solo con `--fuente paginas`. Tamaño del barrido lento (FR-009) |
 
 En la etapa B se borra `--fuente` y queda el comportamiento de `paginas`.
 

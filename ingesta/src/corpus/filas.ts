@@ -122,3 +122,15 @@ export interface FilaPaginaModo {
   /** `stop_date` de la última lectura buena. */
   fin_de_vigencia: string | null;
 }
+
+/** Las columnas de `paginas_modo`, en el orden de la tabla: las que lee y escribe la ingesta. */
+export const COLUMNAS_PAGINA = [
+  "slug",
+  "primera_vez_en_sitemap",
+  "ultima_vez_en_sitemap",
+  "orden_en_sitemap",
+  "ultima_lectura_en",
+  "resultado",
+  "inexistente_seguidas",
+  "fin_de_vigencia",
+] as const satisfies readonly (keyof FilaPaginaModo)[];

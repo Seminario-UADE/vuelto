@@ -3727,6 +3727,47 @@ con una pausa obligatoria para que una persona revisara los catálogos.
 
 ---
 
+## 2026-11-29 — Spec 017, US3: sitemap y barrido lento (issue #180)
+
+**Herramienta:** Claude Code (Opus 5.5), `/speckit-implement` limitado a T029-T034, en dos tandas.
+
+**Objetivo:** que la ingesta sepa qué páginas de MODO pedir cada día sin recorrer las ~32.000 del
+sitemap, en paralelo con el issue #179, que trabaja otra persona.
+
+**Prompts principales:**
+1. Revisar qué issues nuevos había y de qué se trataban.
+2. Ver si los issues #178 y #179 ya tenían ramas y si se podía avanzar con otro issue de la ingesta
+   sin pisar el trabajo de un compañero.
+3. Arrancar el issue #180 desde la rama que ya tiene el código del issue #178, sin depender de la
+   rama del issue #179.
+4. Commitear la primera parte y esperar a que se mergee el PR #186 para el resto.
+5. Con el PR #186 ya mergeado, traer `main` a la rama y terminar el issue.
+6. Pasar la revisión de código (`/code-review`) y corregir lo que encontró; dejar escrito en el
+   contrato que `--barrido` va solo con la fuente de páginas.
+
+**Resultado:**
+- La ingesta ya puede leer el sitemap de MODO y quedarse solo con las páginas de promos, en orden.
+  Si el sitemap está caído, sigue con las promos que ya conoce.
+- Decide qué páginas pedir en cada corrida: las promos activas, las que hay que revisar todos los
+  días, las nuevas, las destacadas y un lote de 200 que recorre de a poco el resto del sitio. La
+  primera corrida no pide el sitio entero.
+- Lleva la cuenta de cada página y solo da de baja una promo cuando MODO dice dos días seguidos
+  que ya no existe.
+- La primera parte se hizo antes de que se mergeara el PR #186, porque no tocaba lo mismo. La
+  conexión con la corrida se hizo después, sobre la versión nueva, para no pisar ese trabajo. Al
+  traer `main` solo hubo un conflicto en esta bitácora, y se dejaron las dos entradas.
+- Ahora la corrida con las páginas públicas usa todo esto: lee y guarda el registro en la base
+  (nunca en modo prueba ni en la comparación), y se puede cambiar el tamaño del barrido con
+  `--barrido`.
+- La corrida diaria de siempre (con la API) no cambia.
+- La revisión encontró un caso que podía hacer pedir el sitio entero: si la primera corrida tenía
+  el sitemap caído, la siguiente tomaba las ~32.000 páginas como nuevas. Se corrigió: la primera
+  corrida es la que todavía no vio nunca el sitemap. También se corrigió que una promo que sale
+  del sitemap deje de revisarse todos los días (solo si el sitemap se leyó entero), que el reloj
+  se tenga que pasar siempre desde afuera, y que la comparación no informe bajas que no ocurren.
+
+---
+
 ## YYYY-MM-DD — Título de la sesión
 
 **Herramienta:**
