@@ -130,15 +130,16 @@ momentos: simular la compra, guardarla y pagar entre varios. Primero: estoy por 
 
 Segundo momento: ya pagué, y la guardo.
 
-**Slide 15 · Guardar la compra**, 4 pasos (0:25)
+**Slide 15 · Guardar la compra**, 5 pasos (0:25)
 
 1. Toqué «voy a pagar con Macro». La compra queda pendiente: no cuenta para el tope hasta que la
    confirme. Puedo escanear el ticket o cargarla. →
 2. Reviso lo que se guarda: comercio, monto, fecha y medio. Si escaneo el ticket, estos datos los
    llena la lectura, y la foto no se guarda. Guardo. →
-3. Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000.
+3. Guardada: me van a devolver unos $8.000, y en Macro me quedan unos $12.000 de tope. →
+4. Y el inicio ya cambió: me devolvieron unos $35.000 este mes, y del tope me quedan unos $15.000.
    Siempre con «≈» y según cuántas compras. →
-4. Y cada tope muestra en qué compras se basa: este, según una compra de noviembre. →
+5. Y cada tope muestra en qué compras se basa: este, según una compra de noviembre. →
 
 **Slide 16 · Portada «03 · Pagar entre varios»** (0:05) →
 
