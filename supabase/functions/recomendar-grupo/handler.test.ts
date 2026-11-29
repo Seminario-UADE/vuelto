@@ -57,6 +57,19 @@ afterEach(() => {
 });
 
 describe("handler recomendar-grupo (contracts/recomendar-grupo.md)", () => {
+  it("la consulta previa del navegador (OPTIONS): 204 con CORS, sin sesión ni servicio", async () => {
+    const usuarioDe = vi.fn(async () => YO);
+    const crearServicio = vi.fn(servicioDePrueba);
+    const r = await crearHandlerRecomendarGrupo({ autenticador: { usuarioDe }, crearServicio, reloj: () => AHORA })(
+      new Request(URL_FUNCION, { method: "OPTIONS" }),
+    );
+    expect(r.status).toBe(204);
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(r.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+    expect(usuarioDe).not.toHaveBeenCalled();
+    expect(crearServicio).not.toHaveBeenCalled();
+  });
+
   it("200 con la respuesta del servicio", async () => {
     const res = await handler()(pedido(body));
     expect(res.status).toBe(200);

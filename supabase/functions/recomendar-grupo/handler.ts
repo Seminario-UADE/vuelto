@@ -6,7 +6,7 @@
 import { GrupoInvalidoError } from "@vuelto/motor";
 import type { Autenticador } from "../_shared/autenticar.ts";
 import { CategoriaInexistenteError, ContactoNoVinculadoError } from "../_shared/errores.ts";
-import { respuestaError, respuestaJson } from "../_shared/http.ts";
+import { respuestaError, respuestaJson, respuestaPreflight } from "../_shared/http.ts";
 import type { ServicioGrupo } from "./servicio.ts";
 import { validarPedidoGrupo } from "./validacion.ts";
 
@@ -20,6 +20,8 @@ export interface DependenciasRecomendarGrupo {
 
 export function crearHandlerRecomendarGrupo(deps: DependenciasRecomendarGrupo): (req: Request) => Promise<Response> {
   return async (req) => {
+    // La consulta previa del navegador (versión web): sin sesión, igual que `extraer-ticket`.
+    if (req.method === "OPTIONS") return respuestaPreflight();
     if (req.method !== "POST") return respuestaError("metodo_no_permitido");
 
     let usuarioId: string | null;
